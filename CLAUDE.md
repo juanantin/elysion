@@ -85,11 +85,21 @@ proportions, neon, purple gradients, cyberpunk, bulky dashboard cards.
 - **Camera:** world view → colony view (tap a label or terrace) → home close-up (tap a home,
   `?home=N`, `?colony=name`); clock-timed flights; bounded orbit (drag pans, right-drag or two
   fingers rotate, wheel/pinch zoom); "← The whole ring" to return. Reduced-motion respected.
-- **HUD (`web/app/globals.css`):** translucent deep-blue surfaces, fine marble rules, Cormorant
-  Garamond (display) + DM Sans (data). Top-left identity + metrics, top-right Day/Night + wallet,
-  bottom-left the Oracle (feed), bottom-centre the menu (My Homes · Oracle · **Found** · The Games
-  · Treasury · Laws · Akropolis), right column for one panel at a time. Phones: compact HUD,
-  bottom sheets, scrollable stats and menu. Day is the default; Night relights the same scene.
+- **Interface (`web/app/globals.css`), editorial and cinematic, no tiles or cards (Juan asked for
+  something unlike CAPITALE, Nov 2026):** words set straight on the sky over soft top/bottom
+  fades. Masthead (mark, spaced ELYSION, italic tagline, $ELYSION · contract · on Montra), then
+  one ledger line (homes, tax, supply runs, Games leader + countdown, mode — triple-tap it for
+  the test lab). Events are **proclamations** (a film's lower third: small-caps kicker, large serif
+  headline that resolves from spaced letters, a gold rule that draws itself, italic sub; queued,
+  5.6 s each) and **inscriptions** that rise from the colony or home in the 3D world
+  (`RingScene.inscribe`). The Oracle is a **chronicle**: a gold thread down the left edge, serif
+  italic entries. Panels and cards are **folios**: ivory paper (#f5f2ea), ink #1b2a31, gold
+  hairlines; dark ink paper at Night. Home and colony folios show the home's NFT painting
+  (`web/lib/nftArt.ts`, a port of the contract's `_svg`, checked identical for all 45
+  colony/style/height combinations); Found and My homes show paintings too. Menu = colophon:
+  small-caps words with a gold underline, "Found a home" a single marble pill. Phones: masthead
+  and ledger line (scrolls), proclamations above the menu, folios as bottom sheets.
+  Cormorant Garamond (display, small caps, italic) + DM Sans (data).
 - **Words:** home(s), found (build), supply run / supply ship (purchase), the Games (street
   race), the Oracle (feed), the Laws (white paper), Akropolis / Archon's Hall (Mayor / #0).
 - App icon: temple front in the orbit ring on deep blue (`web/scripts/build-icon.mjs`).

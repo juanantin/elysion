@@ -10,6 +10,7 @@ import WalletButton from "./WalletButton";
 import ThemeToggle from "./ThemeToggle";
 import { useTheme } from "../lib/theme";
 import { chainError, connectCity, isLiveCity, savedCity } from "../lib/chain";
+import { formatCountdown } from "../lib/romeTime";
 import Logo from "./Logo";
 import { FeedPanel, FeedTab } from "./Feed";
 import Guide from "./Guide";
@@ -20,13 +21,13 @@ import { DISTRICTS, GAME, LIVE, MAX_BUILDINGS, PRELAUNCH, TICKER } from "../lib/
 import { getCity, onCityEvent, setLive, setMode, settleIfDue, tick, ui, useCity } from "../lib/store";
 
 const TABS = [
-  { key: "mine", label: "My Homes" },
-  { key: "feed", label: "Oracle" },
-  { key: "build", label: "Found" },
-  { key: "rank", label: "The Games" },
-  { key: "treasury", label: "Treasury" },
-  { key: "paper", label: "Laws" },
-  { key: "sindaco", label: "Akropolis" },
+  { key: "mine", label: "My homes", title: "My homes" },
+  { key: "feed", label: "Oracle", title: "The Oracle" },
+  { key: "rank", label: "Games", title: "The Games" },
+  { key: "build", label: "Found a home", title: "Found a home" },
+  { key: "treasury", label: "Treasury", title: "The Treasury" },
+  { key: "paper", label: "Laws", title: "The Laws" },
+  { key: "sindaco", label: "Akropolis", title: "The Akropolis" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
@@ -117,11 +118,12 @@ function Game() {
       <ChainSync />
       <MapView />
 
-      <header className="top">
-        <div className="id-card">
+      {/* The masthead: identity and the day's ledger, set straight on the sky (no tiles). */}
+      <header className="masthead">
+        <div className="mast-id">
           <Logo />
-          <div className="ca-row">
-            <span className="token-name">{TICKER}</span>
+          <div className="mast-meta">
+            <span>{TICKER}</span>
             <button
               className="ca"
               onClick={() => {
@@ -130,42 +132,35 @@ function Game() {
                 setTimeout(() => setCopied(false), 1200);
               }}
             >
-              {LIVE.elysion ? (copied ? "copied" : `${LIVE.elysion.slice(0, 6)}…${LIVE.elysion.slice(-4)}`) : copied ? "announced at launch" : "CA soon"}
+              {LIVE.elysion ? (copied ? "copied" : `${LIVE.elysion.slice(0, 6)}…${LIVE.elysion.slice(-4)}`) : copied ? "announced at launch" : "contract at launch"}
             </button>
             {GAME.x && (
               <a className="x-link" href={GAME.x} target="_blank" rel="noreferrer" aria-label={`${GAME.name} on X`} title={`${GAME.xHandle ?? GAME.name} on X`}>
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden>
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden>
                   <path d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77L17.75 3Zm-1.08 16.2h1.7L7.4 4.73H5.58L16.67 19.2Z" />
                 </svg>
               </a>
             )}
-            <span className="via">via Montra · Elysium</span>
+            <span className="via">on Montra</span>
           </div>
         </div>
-        <div className="top-right row-tight">
+        <div className="mast-right">
           <ThemeToggle />
           <WalletButton />
         </div>
       </header>
 
-      <section className="stats">
-        <div className="stat"><span>Homes</span><b>{city.buildings.length.toLocaleString()}<small> / {MAX_BUILDINGS.toLocaleString()}</small></b><i className="pbar"><i style={{ width: `${(city.buildings.length / MAX_BUILDINGS) * 100}%` }} /></i></div>
-        <div className="stat"><span>Tax collected</span><b>{compact(city.totalTax)} <small>HYPE</small></b></div>
-        <div className="stat"><span>Supply runs</span><b>{city.totalPurchases}</b></div>
-        <div className="stat" style={leader ? { ["--c" as string]: ink(leader) } : undefined}><span>Leads the Games</span><b className="week-token">{leader ? leader.city : "Tied"}</b></div>
-        {/* Test mode is hidden: a triple click / tap on this chip opens the test lab. */}
-        <button className={`stat live ${city.mode === "testnet" || city.live ? "on" : ""}`} onClick={onModeChipClick}>
-          {city.mode === "preview" ? (
-            <>
-              <span>{PRELAUNCH ? GAME.name : "Sample data"}</span>
-              <b>{PRELAUNCH ? "Opening soon" : city.live ? "● Live" : "Paused"}</b>
-            </>
-          ) : (
-            <>
-              <span>{liveCity ? GAME.name : "Test ring"}</span>
-              <b title={chainError() ?? undefined}>● {liveCity ? (city.chain ? "Live" : chainError() ? "Can't reach Elysium" : "Loading") : "On chain"}</b>
-            </>
-          )}
+      <section className="ledger" aria-label="The ring today">
+        <span className="lg"><b>{city.buildings.length.toLocaleString()}</b> of {MAX_BUILDINGS.toLocaleString()} homes<i className="lg-bar"><i style={{ width: `${(city.buildings.length / MAX_BUILDINGS) * 100}%` }} /></i></span>
+        <span className="lg"><b>{compact(city.totalTax)}</b> HYPE of tax</span>
+        <span className="lg"><b>{city.totalPurchases.toLocaleString()}</b> supply runs</span>
+        <span className="lg" style={leader ? { ["--c" as string]: leader.colour } : undefined}>{leader ? <><b className="lg-lead">{leader.city}</b> leads the Games</> : <>The Games are <b>tied</b></>}<small> · {formatCountdown(Math.max(0, city.weekEnd - Math.floor(Date.now() / 1000)))}</small></span>
+        {/* Test mode is hidden: a triple click / tap here opens the test lab. */}
+        <button className={`lg lg-mode ${city.mode === "testnet" || city.live ? "on" : ""}`} onClick={onModeChipClick} title={chainError() ?? undefined}>
+          <i className="lg-dot" />
+          {city.mode === "preview"
+            ? PRELAUNCH ? "Opening soon" : city.live ? "Sample data" : "Sample data, paused"
+            : liveCity ? (city.chain ? "Live on Elysium" : chainError() ? "Can't reach Elysium" : "Reading Elysium") : "Test ring"}
         </button>
       </section>
 
@@ -173,7 +168,8 @@ function Game() {
         {current && (
           <>
             <div className="sheet-head">
-              <h2>{current.label}</h2>
+              <span className="folio-kicker">{GAME.name}</span>
+              <h2>{current.title}</h2>
               <button className="close" onClick={() => setTab(null)} aria-label="Close">×</button>
             </div>
             <div className="sheet-body">
@@ -209,10 +205,10 @@ function Game() {
       {!tab && <Guide onTab={(t) => setTab(t)} />}
       <FeedPanel />
 
-      <nav className="tabs">
+      <nav className="colophon">
         {TABS.map((t) => (
           <button key={t.key} className={`${tab === t.key ? "on" : ""}${t.key === "build" ? " found" : ""}`} onClick={() => setTab(tab === t.key ? null : t.key)}>
-            <span className="tl">{t.label}</span>
+            {t.label}
           </button>
         ))}
       </nav>

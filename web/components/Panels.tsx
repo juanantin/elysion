@@ -8,6 +8,7 @@ import { approve, buildMine, claim, focus, getCity, quoteBuild, sendHideout, ui,
 import { isAddress } from "viem";
 import { describeError, testActions } from "../lib/chain";
 import { Rosette } from "./Logo";
+import { homeArtUrl } from "../lib/nftArt";
 
 const fmt = (n: number, d = 0) => n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
 const fmtT = (n: number) =>
@@ -80,6 +81,7 @@ export function BuildTab() {
     return (
       <div className="tab">
         <div className="success">
+          {district !== null && style !== null && <img className="success-art" alt={`Home No. ${done}`} src={homeArtUrl({ id: done, colony: district, style, level: 1, invites: 0, earlyBird: !!city.chain?.isEarlyBird })} />}
           <div className="big">Home No. {done} is founded</div>
           <p>It earns its colony's token from every supply run from now on. Claim to make it grow a floor.</p>
           <div className="row">
@@ -135,7 +137,7 @@ export function BuildTab() {
           <div className="style-grid">
             {DISTRICTS[district].styles.map((name, i) => (
               <button key={name} className={`style-btn ${style === i ? "on" : ""}`} style={{ ["--c" as string]: ink(DISTRICTS[district]) }} onClick={() => setStyle(i as 0 | 1 | 2)}>
-                <StyleIcon district={district} style={i} />
+                <img className="style-art" alt="" src={homeArtUrl({ id: 1, colony: district, style: i, level: 2, invites: 0, earlyBird: false }, false)} />
                 <span>{name}</span>
               </button>
             ))}
@@ -173,41 +175,6 @@ export function BuildTab() {
       )}
       {!testnet && <p className="preview-note">{PRELAUNCH ? `Opens at launch: the first ${EARLY_BIRD_UNITS} ${GAME.buildings} cost $${EARLY_BIRD_USD} for the first 6 hours.` : "Preview mode: no wallet, nothing is sent on-chain."}</p>}
     </div>
-  );
-}
-
-function StyleIcon({ style }: { district: number; style: number }) {
-  // Fine line drawings of the three shapes the ring and the NFT draw: villa, tower, temple.
-  if (style === 0) {
-    return (
-      <svg viewBox="0 0 48 44" width="52" height="48" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.1">
-        <path d="M6 18 H42 M8 18 V38 M40 18 V38" />
-        <path d="M10 22 H38 V36 H10Z" opacity="0.45" />
-        <path d="M4 16 H44 V18 H4Z" />
-        <path d="M16 22 V36 M24 22 V36 M32 22 V36" opacity="0.7" />
-        <path d="M2 40 H46" opacity="0.5" />
-      </svg>
-    );
-  }
-  if (style === 1) {
-    return (
-      <svg viewBox="0 0 48 44" width="52" height="48" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.1">
-        <path d="M17 14 H31 V38 H17Z" />
-        <path d="M17 20 H31 M17 26 H31 M17 32 H31" opacity="0.6" />
-        <path d="M16 14 A8 7 0 0 1 32 14" />
-        <path d="M24 7 V3" />
-        <path d="M2 40 H46" opacity="0.5" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 48 44" width="52" height="48" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.1">
-      <path d="M6 18 L24 9 L42 18 Z" />
-      <path d="M7 20 H41" />
-      <path d="M11 21 V36 M17 21 V36 M24 21 V36 M31 21 V36 M37 21 V36" />
-      <path d="M5 36 H43 M4 38 H44" />
-      <path d="M2 40 H46" opacity="0.5" />
-    </svg>
   );
 }
 
@@ -275,10 +242,10 @@ export function MyPalazzoTab() {
           return (
             <div key={b.id} className="pal-card" style={{ ["--c" as string]: ink(D) }}>
               <button className="pal-head" onClick={() => focus(b.id)}>
-                <span className="lvl">{lvl}</span>
+                <img className="pal-art" alt="" src={homeArtUrl({ id: b.id, colony: b.district, style: b.style, level: lvl, invites: b.invites, earlyBird: b.earlyBird }, false)} />
                 <span>
                   <b>No. {b.id}</b> {D.city} · {D.styles[b.style]}
-                  <span className="muted small block">Earns {TOKENS[D.earns].token} · plot {b.plot + 1}</span>
+                  <span className="muted small block">Level {lvl} · earns {TOKENS[D.earns].token} · plot {b.plot + 1}</span>
                 </span>
               </button>
               <div className="bar"><i style={{ width: `${pct}%` }} /></div>

@@ -5,37 +5,40 @@ import { RingScene } from "../lib/ring";
 import { DISTRICTS, GAME, LIVE, TOKENS, cityToken, levelForUsd } from "../lib/config";
 import { focus, getCity, onCityEvent, useCity, type CityEvent } from "../lib/store";
 import { ago as agoShort } from "../lib/feed";
+import { homeArtUrl } from "../lib/nftArt";
 import { ink, useTheme } from "../lib/theme";
 
 const fmtTokens = (n: number) =>
   n.toLocaleString("en-US", { notation: n >= 100_000 ? "compact" : "standard", maximumFractionDigits: n >= 100 ? 0 : 2 });
 
-type Card = { kicker: string; big: string; sub: string; color: string };
+/** A proclamation: the ring announces an event like a film's lower third (no box, no card). */
+type Proclamation = { kicker: string; big: string; sub: string; color: string };
 
 export default function MapView() {
   const host = useRef<HTMLDivElement>(null);
+  const inscriptions = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<RingScene | null>(null);
   const labels = useRef<(HTMLDivElement | null)[]>([]);
   const [ready, setReady] = useState(false);
   const [noGL, setNoGL] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [colony, setColony] = useState<number | null>(null);
-  const [toast, setToast] = useState<(Card & { key: number }) | null>(null);
-  // Cards wait their turn: several events in a row show one after another.
-  const cardQueue = useRef<Card[]>([]);
+  const [procl, setProcl] = useState<(Proclamation & { key: number }) | null>(null);
+  // Proclamations wait their turn: several events in a row read one after another.
+  const queue = useRef<Proclamation[]>([]);
   const showing = useRef(false);
-  const showCard = (c: Card) => {
+  const proclaim = (c: Proclamation) => {
     if (!showing.current) {
       showing.current = true;
-      setToast({ key: Date.now() + Math.random(), ...c });
-    } else if (cardQueue.current.length < 8) cardQueue.current.push(c);
+      setProcl({ key: Date.now() + Math.random(), ...c });
+    } else if (queue.current.length < 6) queue.current.push(c);
   };
-  const nextCard = () => {
-    const n = cardQueue.current.shift();
-    if (n) setToast({ key: Date.now() + Math.random(), ...n });
+  const next = () => {
+    const n = queue.current.shift();
+    if (n) setProcl({ key: Date.now() + Math.random(), ...n });
     else {
       showing.current = false;
-      setToast(null);
+      setProcl(null);
     }
   };
   const city = useCity();
@@ -53,42 +56,51 @@ export default function MapView() {
     }
     sceneRef.current = scene;
     scene.setLabels(labels.current);
+    scene.setInscriptionHost(inscriptions.current);
     const s = getCity();
     scene.sync(s.buildings, false, s.me);
     setReady(true);
 
-    const cardFor = (e: CityEvent, ago?: string): Card | null => {
+    const announce = (e: CityEvent, ago?: string): Proclamation | null => {
       const live = getCity().mode === "testnet";
       const when = ago ? ` · ${ago}` : "";
       if (e.type === "bought") {
         const on = DISTRICTS.filter((d) => cityToken(d) === e.token).map((d) => d.city).join(" and ");
-        return { kicker: `A supply ship docked${when}`, big: `${Math.round(e.tokens).toLocaleString()} ${TOKENS[e.token].token}`, sub: e.buildings === 1 ? `for the 1 home in ${on}` : `shared by ${e.buildings.toLocaleString()} homes in ${on}`, color: ink(TOKENS[e.token]) };
+        return { kicker: `A supply ship has docked${when}`, big: `${Math.round(e.tokens).toLocaleString()} ${TOKENS[e.token].token}`, sub: e.buildings === 1 ? `for the one home of ${on}` : `shared by the ${e.buildings.toLocaleString()} homes of ${on}`, color: ink(TOKENS[e.token]) };
       }
-      // Live city: a card for every new home and level-up (the preview has its own pace).
+      // Live ring: every new home and level-up is proclaimed (the preview keeps its own pace).
       if (!live) return null;
       if (e.type === "built") {
         const D = DISTRICTS[e.building.district];
-        return { kicker: `A new home${when}`, big: `No. ${e.building.id} · ${D.city}`, sub: D.styles[e.building.style], color: ink(D) };
+        return { kicker: `A home is founded${when}`, big: `No. ${e.building.id}, ${D.city}`, sub: `a ${D.styles[e.building.style].toLowerCase()} near the ${D.landmark.toLowerCase()}`, color: D.colour };
       }
       if (e.type === "levelUp") {
         const D = DISTRICTS[e.building.district];
-        return { kicker: `A new floor${when}`, big: `No. ${e.building.id} · level ${e.from + 1}`, sub: `${D.city} grows`, color: ink(D) };
+        return { kicker: `A new floor${when}`, big: `No. ${e.building.id} rises to level ${e.from + 1}`, sub: D.city, color: D.colour };
       }
       return null;
     };
     const off = onCityEvent((e) => {
-      if (e.type === "invited") scene.burstAt(e.building.id);
-      if (e.type === "bought") scene.celebrate(DISTRICTS.filter((d) => cityToken(d) === e.token).map((d) => d.id));
-      // Someone just arrived: replay the latest real events as cards (not on the map), one after another.
+      // Seen where it happens: words rise from the place itself.
+      if (e.type === "bought") {
+        const cols = DISTRICTS.filter((d) => cityToken(d) === e.token).map((d) => d.id);
+        scene.celebrate(cols);
+        const per = e.buildings > 0 ? e.tokens / e.buildings : e.tokens;
+        cols.forEach((c) => scene.inscribe({ colony: c }, `+${fmtTokens(Math.round(e.tokens))} ${TOKENS[e.token].token}`, `${fmtTokens(per)} for each home`, ink(TOKENS[e.token])));
+      }
+      if (e.type === "built") scene.inscribe({ home: e.building.id }, `No. ${e.building.id}`, "founded", DISTRICTS[e.building.district].colour);
+      if (e.type === "levelUp") scene.inscribe({ home: e.building.id }, `Level ${e.from + 1}`, `No. ${e.building.id}`, "#e6d3a6");
+      if (e.type === "invited") { scene.burstAt(e.building.id); scene.inscribe({ home: e.building.id }, "A lantern lit", `No. ${e.building.id}`, "#e6d3a6"); }
+      // Someone just arrived: recent real history is read out, one proclamation after another.
       if (e.type === "history") {
-        for (const h of e.events.slice(-6)) {
+        for (const h of e.events.slice(-4)) {
           const a = agoShort(h.at);
-          const c = cardFor(h.event, a === "now" ? "just now" : `${a} ago`);
-          if (c) showCard(c);
+          const c = announce(h.event, a === "now" ? "just now" : `${a} ago`);
+          if (c) proclaim(c);
         }
       }
-      const c = cardFor(e);
-      if (c) showCard(c);
+      const c = announce(e);
+      if (c) proclaim(c);
       if (e.type === "focus") {
         scene.flyTo(e.id);
         scene.select(e.id);
@@ -108,7 +120,7 @@ export default function MapView() {
     sceneRef.current?.setTheme(theme);
   }, [theme]);
 
-  // Share link: ?home=12 flies to home No. 12 and opens its card once it has loaded.
+  // Share links: ?home=12 flies to home No. 12 and opens its folio; ?colony=thalassa opens a colony.
   const deepLinked = useRef(false);
   useEffect(() => {
     if (!ready || deepLinked.current) return;
@@ -178,70 +190,70 @@ export default function MapView() {
           <div
             key={D.city}
             ref={(el) => { labels.current[i + 1] = el; }}
-            className={`place-label${colony === i ? " sel" : ""}`}
-            style={{ ["--c" as string]: D.colour }}
+            className={`place-label${colony === i ? " sel" : ""}${leader === D.id ? " lead" : ""}`}
+            style={{ ["--c" as string]: D.colour, ["--t" as string]: ink(TOKENS[cityToken(D)]) }}
             onClick={() => { setColony(i); setSelected(null); sceneRef.current?.select(null); sceneRef.current?.flyToColony(i); }}
           >
             {leader === D.id && <span className="pl-lead">Leads the Games</span>}
             <span className="pl-name">{D.city}</span>
-            <span className="pl-sub">
-              {(city.districtCount[D.id] ?? 0).toLocaleString()} {GAME.buildings}
-              <i style={{ ["--t" as string]: ink(TOKENS[cityToken(D)]) }} />
-              {TOKENS[cityToken(D)].token}
-            </span>
+            <span className="pl-sub">{(city.districtCount[D.id] ?? 0).toLocaleString()} {GAME.buildings} · {TOKENS[cityToken(D)].token}</span>
             <span className="pl-line" />
           </div>
         ))}
       </div>
-      {!ready && !noGL && <div className="map-loading">Raising the ring…</div>}
-      {noGL && <div className="map-loading">This device can&apos;t draw the 3D ring. Everything else works from the menu.</div>}
+      <div ref={inscriptions} className="inscriptions" aria-hidden />
+      {!ready && !noGL && <div className="map-loading">Raising the ring</div>}
+      {noGL && <div className="map-loading">This device can&apos;t draw the ring in 3D. Everything else works from the menu.</div>}
       {(colony !== null || selected) && (
-        <button className="ring-back" onClick={closeAll}>← The whole ring</button>
+        <button className="ring-back" onClick={closeAll}>The whole ring</button>
       )}
-      {toast && (
-        <div key={toast.key} className="buy-toast" style={{ ["--c" as string]: toast.color }} onAnimationEnd={(e) => { if (e.target === e.currentTarget) nextCard(); }}>
-          <span className="kicker">{toast.kicker}</span>
-          <b>{toast.big}</b>
-          <span className="kicker">{toast.sub}</span>
+      {procl && (
+        <div key={procl.key} className="proclamation" style={{ ["--c" as string]: procl.color }} onAnimationEnd={(e) => { if (e.animationName === "procl") next(); }} aria-live="polite">
+          <span className="pr-kicker">{procl.kicker}</span>
+          <b className="pr-big">{procl.big}</b>
+          <i className="pr-rule" />
+          <span className="pr-sub">{procl.sub}</span>
         </div>
       )}
       {col && !sel && (
-        <div className="building-card colony-card" style={{ ["--c" as string]: col.colour }}>
+        <article className="folio colony-folio" style={{ ["--c" as string]: col.colour }}>
           <button className="close" onClick={closeAll} aria-label="Close">×</button>
-          <div className="bc-kicker">Colony</div>
-          <div className="bc-title">{col.city}</div>
-          <div className="bc-sub">{col.role}</div>
-          <div className="bc-earns"><i style={{ ["--t" as string]: ink(TOKENS[cityToken(col)]) }} />Earns {TOKENS[cityToken(col)].token}</div>
-          {leader === col.id && <div className="bc-lead">First in this week&apos;s Games</div>}
-          <div className="bc-grid">
-            <span>Homes</span><b>{(city.districtCount[col.id] ?? 0).toLocaleString()}</b>
-            <span>New this week</span><b>+{city.newBuilds[col.id] ?? 0}</b>
-            <span>Landmark</span><b>{col.landmark}</b>
+          <img className="folio-art" alt="" src={homeArtUrl({ id: 1, colony: col.id, style: 2, level: 3, invites: 0, earlyBird: false }, false)} />
+          <div className="folio-body">
+            <span className="folio-kicker">Colony</span>
+            <h2 className="folio-title">{col.city}</h2>
+            <p className="folio-sub">{col.role}.</p>
+            {leader === col.id && <p className="folio-lead">First in this week&apos;s Games</p>}
+            <dl className="folio-facts">
+              <div><dt>Earns</dt><dd><i className="tokdot" style={{ ["--t" as string]: ink(TOKENS[cityToken(col)]) }} />{TOKENS[cityToken(col)].token}</dd></div>
+              <div><dt>Homes</dt><dd>{(city.districtCount[col.id] ?? 0).toLocaleString()}</dd></div>
+              <div><dt>This week</dt><dd>+{city.newBuilds[col.id] ?? 0}</dd></div>
+              <div><dt>Landmark</dt><dd>{col.landmark}</dd></div>
+            </dl>
+            <button className="primary folio-cta" onClick={() => window.dispatchEvent(new CustomEvent("elysion:found", { detail: col.id }))}>
+              Found a home in {col.city}
+            </button>
           </div>
-          <button className="primary bc-found" onClick={() => window.dispatchEvent(new CustomEvent("elysion:found", { detail: col.id }))}>
-            Found a home here
-          </button>
-        </div>
+        </article>
       )}
       {sel && d && (
-        <div className="building-card" style={{ ["--c" as string]: d.colour }}>
+        <article className="folio home-folio" style={{ ["--c" as string]: d.colour }}>
           <button className="close" onClick={() => { setSelected(null); sceneRef.current?.select(null); }} aria-label="Close">×</button>
-          <div className="bc-kicker">{d.city} · {d.styles[sel.style]}</div>
-          <div className="bc-title">Home No. {sel.id}</div>
-          <div className="bc-earns"><i style={{ ["--t" as string]: ink(TOKENS[cityToken(d)]) }} />Earns {TOKENS[cityToken(d)].token}</div>
-          <div className="bc-grid">
-            <span>Earned</span><b>${(sel.claimedUsd + sel.pendingUsd).toFixed(2)}</b>
-            <span>Level</span><b>{levelForUsd(sel.claimedUsd)}</b>
-            <span>Claimed</span><b>${sel.claimedUsd.toFixed(2)}</b>
-            <span>Pending</span><b>${sel.pendingUsd.toFixed(2)}</b>
-            {TOKENS.filter((t) => (sel.pendingTokens?.[t.id] ?? 0) > 0 || t.id === cityToken(d)).map((t) => (
-              [<span key={`l${t.id}`}>{t.token}</span>, <b key={`v${t.id}`}>{fmtTokens(sel.pendingTokens?.[t.id] ?? 0)}</b>]
-            ))}
-            <span>Invites</span><b>{sel.invites}</b>
-            <span>Plot</span><b>{d.city} {sel.plot + 1}</b>
-            <span>Owner</span><b>{sel.owner === city.me ? "You" : sel.owner.length > 20 ? `${sel.owner.slice(0, 6)}…${sel.owner.slice(-4)}` : sel.owner}</b>
+          <img className="folio-art" alt={`Home No. ${sel.id}`} src={homeArtUrl({ id: sel.id, colony: sel.district, style: sel.style, level: levelForUsd(sel.claimedUsd), invites: sel.invites, earlyBird: sel.earlyBird }, false)} />
+          <div className="folio-body">
+            <span className="folio-kicker">{d.city} · {d.styles[sel.style]}{sel.earlyBird ? " · early bird" : ""}</span>
+            <h2 className="folio-title">Home No. {sel.id}</h2>
+            <p className="folio-sub">Level {levelForUsd(sel.claimedUsd)} · plot {sel.plot + 1} of {d.city} · {sel.owner === city.me ? "yours" : `held by ${sel.owner.length > 20 ? `${sel.owner.slice(0, 6)}…${sel.owner.slice(-4)}` : sel.owner}`}</p>
+            <dl className="folio-facts">
+              <div><dt>Earned</dt><dd>${(sel.claimedUsd + sel.pendingUsd).toFixed(2)}</dd></div>
+              <div><dt>Waiting</dt><dd>${sel.pendingUsd.toFixed(2)}</dd></div>
+              {TOKENS.filter((t) => (sel.pendingTokens?.[t.id] ?? 0) > 0 || t.id === cityToken(d)).map((t) => (
+                <div key={t.id}><dt>{t.token}</dt><dd><i className="tokdot" style={{ ["--t" as string]: ink(t) }} />{fmtTokens(sel.pendingTokens?.[t.id] ?? 0)}</dd></div>
+              ))}
+              <div><dt>Lanterns</dt><dd>{sel.invites}</dd></div>
+            </dl>
           </div>
-        </div>
+        </article>
       )}
     </div>
   );

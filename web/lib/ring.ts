@@ -793,6 +793,39 @@ export class RingScene {
   }
 
   /** HTML labels that follow the colonies: [Akropolis, colony 0..4]. */
+  /** Inscriptions: words that rise from a place in the world and fade (an event, seen where it
+   *  happened). `host` is an HTML layer over the canvas. */
+  private inscriptions: { el: HTMLElement; pos: THREE.Vector3; start: number; life: number }[] = [];
+  private inscriptionHost: HTMLElement | null = null;
+  setInscriptionHost(el: HTMLElement | null) {
+    this.inscriptionHost = el;
+  }
+  inscribe(at: { colony: number } | { home: number }, title: string, sub: string, color: string) {
+    if (!this.inscriptionHost) return;
+    let pos: THREE.Vector3 | null = null;
+    if ("colony" in at) {
+      const [x, z] = COLONY_POS[at.colony];
+      pos = new THREE.Vector3(x, groundY(x) + 34, z);
+    } else {
+      const ref = this.homes.get(at.home);
+      if (ref) pos = new THREE.Vector3(ref.x, ref.y + 26, ref.z);
+    }
+    if (!pos) return;
+    const el = document.createElement("div");
+    el.className = "inscription";
+    el.style.setProperty("--c", color);
+    const t = document.createElement("b");
+    t.textContent = title;
+    const s = document.createElement("span");
+    s.textContent = sub;
+    el.append(t, s);
+    this.inscriptionHost.appendChild(el);
+    // several at one place stack upward
+    const busy = this.inscriptions.filter((i) => i.pos.distanceTo(pos!) < 40).length;
+    pos.y += busy * 18;
+    this.inscriptions.push({ el, pos, start: performance.now(), life: this.reduced ? 2600 : 4200 });
+  }
+
   setLabels(els: (HTMLElement | null)[]) {
     els.forEach((el, i) => { if (this.labels[i]) this.labels[i].el = el as HTMLElement; });
   }
@@ -932,9 +965,22 @@ export class RingScene {
     for (const l of this.labels) {
       if (!l.el) continue;
       v.copy(l.pos).project(this.camera);
-      const vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+      // hidden behind the camera, off screen, or where they would run into the masthead
+      const sy = (-v.y * 0.5 + 0.5) * h;
+      const vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && sy > (w < 700 ? 230 : 190);
       l.el.style.opacity = vis ? (camD < 260 ? "0.25" : "1") : "0";
+      l.el.style.pointerEvents = vis ? "auto" : "none";
       l.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * h).toFixed(1)}px) translate(-50%, -100%)`;
+    }
+    const now = performance.now();
+    for (let i = this.inscriptions.length - 1; i >= 0; i--) {
+      const ins = this.inscriptions[i], p = (now - ins.start) / ins.life;
+      if (p >= 1) { ins.el.remove(); this.inscriptions.splice(i, 1); continue; }
+      v.copy(ins.pos).project(this.camera);
+      const rise = this.reduced ? 0 : p * 46;
+      const fade = p < 0.12 ? p / 0.12 : p > 0.75 ? (1 - p) / 0.25 : 1;
+      ins.el.style.opacity = v.z < 1 ? fade.toFixed(3) : "0";
+      ins.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * h - rise).toFixed(1)}px) translate(-50%, -100%)`;
     }
     this.raf = requestAnimationFrame(this.loop);
   };

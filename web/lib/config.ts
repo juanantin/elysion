@@ -8,7 +8,7 @@ export const GAME = {
   name: "ELYSION",
   /** Shown as $TICKER. */
   ticker: "ELYSION",
-  tagline: "Colonies of the ring · on Montra",
+  tagline: "Colonies of the ring above Elysium",
   building: "home",
   buildings: "homes",
   /** Social handle of the in-game news account. */
