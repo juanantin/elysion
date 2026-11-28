@@ -771,8 +771,8 @@ export class RingScene {
   flyToColony(i: number, instant = false) {
     const [x, z] = COLONY_POS[i];
     const c = new THREE.Vector3(x, groundY(x) + 20, z);
-    const off = this.phone ? new THREE.Vector3(0, 420, 470) : new THREE.Vector3(-40, 230, 380);
-    this.flyToPoint(c.clone().add(off), c.clone().add(new THREE.Vector3(this.phone ? 0 : 60, 0, this.phone ? 70 : 0)), 1.6, instant);
+    const off = this.phone ? new THREE.Vector3(0, 420, 470) : new THREE.Vector3(40, 230, 380);
+    this.flyToPoint(c.clone().add(off), c.clone().add(new THREE.Vector3(this.phone ? 0 : -90, 0, this.phone ? 70 : 0)), 1.6, instant); // pages open on the left: the colony sits right of centre
   }
 
   /** One home, close up. */
@@ -780,8 +780,8 @@ export class RingScene {
     const ref = this.homes.get(id);
     if (!ref) return;
     const c = new THREE.Vector3(ref.x, ref.y + 12, ref.z);
-    const off = this.phone ? new THREE.Vector3(0, 120, 150) : new THREE.Vector3(-50, 70, 110);
-    this.flyToPoint(c.clone().add(off), c.clone().add(new THREE.Vector3(this.phone ? 0 : 22, 0, this.phone ? 30 : 0)));
+    const off = this.phone ? new THREE.Vector3(0, 120, 150) : new THREE.Vector3(50, 70, 110);
+    this.flyToPoint(c.clone().add(off), c.clone().add(new THREE.Vector3(this.phone ? 0 : -30, 0, this.phone ? 30 : 0)));
   }
 
   getCamera() {
@@ -967,7 +967,7 @@ export class RingScene {
       v.copy(l.pos).project(this.camera);
       // hidden behind the camera, off screen, or where they would run into the masthead
       const sy = (-v.y * 0.5 + 0.5) * h;
-      const vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && sy > (w < 700 ? 230 : 190);
+      const vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && sy > (w < 700 ? 330 : 270);
       l.el.style.opacity = vis ? (camD < 260 ? "0.25" : "1") : "0";
       l.el.style.pointerEvents = vis ? "auto" : "none";
       l.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * h).toFixed(1)}px) translate(-50%, -100%)`;

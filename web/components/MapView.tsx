@@ -168,6 +168,13 @@ export default function MapView() {
     sceneRef.current?.setLeader(leader);
   }, [leader, ready]);
 
+  // While a folio is open, the crown and the action make room on the right (see globals.css).
+  const folioOpen = colony !== null || !!selected;
+  useEffect(() => {
+    if (folioOpen) document.documentElement.dataset.folio = "1";
+    else delete document.documentElement.dataset.folio;
+  }, [folioOpen]);
+
   const sel = selected ? city.buildings[selected - 1] : null;
   const d = sel ? DISTRICTS[sel.district] : null;
   const col = colony !== null ? DISTRICTS[colony] : null;
