@@ -85,23 +85,22 @@ proportions, neon, purple gradients, cyberpunk, bulky dashboard cards.
 - **Camera:** world view → colony view (tap a label or terrace) → home close-up (tap a home,
   `?home=N`, `?colony=name`); clock-timed flights; bounded orbit (drag pans, right-drag or two
   fingers rotate, wheel/pinch zoom); "← The whole ring" to return. Reduced-motion respected.
-- **Interface (`web/app/globals.css`): its own composition, unlike CAPITALE's (Juan asked for
-  something that doesn't read as a revamp, Nov 2026).** Desktop: a **spine** down the left edge
-  (ivory, the mark, line icons for My homes · Oracle · Games · Treasury · Laws · Akropolis,
-  Day/Night at the foot); the **crown** centred at the top (ELYSION in wide-spaced serif, italic
-  tagline, $ELYSION · contract · on Montra, then the ledger line: homes, tax, supply runs, Games
-  leader + countdown; the mode line under it — triple-tap for the test lab); **Found a home**
-  alone at the bottom centre between gold rules; the wallet as a round **seal** bottom-right;
-  the Oracle as a **chronicle** down the right edge (gold thread, serif italic entries); pages and
-  cards are ivory-paper **folios** that open out of the spine on the left (the crown and the
-  action slide right to make room; `:root[data-folio]`, `.app.paging`). Events are
-  **proclamations** under the crown (kicker, serif headline resolving from spaced letters, a gold
-  rule drawing itself, italic sub; 5.6 s, queued) and **inscriptions** rising from the colony or
-  home in the 3D world (`RingScene.inscribe`). Home and colony folios show the NFT painting
-  (`web/lib/nftArt.ts`, a port of the contract's `_svg`, identical for all 45 combinations).
-  Phones: the crown and a scrolling ledger at the top; along the bottom an index button (opens a
-  full-screen index of the pages), Found a home, and the seal; pages slide in from the left at
-  full height. No boxed tiles, cards or tab bars anywhere.
+- **Interface (`web/app/globals.css`) follows Juan's reference image (Nov 2026):** smoked olive
+  glass (`.glass`) with fine gold edges, gold line icons (`web/components/Icons.tsx`), Cormorant
+  Garamond for names and titles, DM Sans for data, a gold gradient for the main action. Layout:
+  top left the identity (round emblem, ELYSION, tagline), chips ($ELYSION | CA, Montra ↗,
+  Elysium ↗) and a stat bar with icons (homes with progress, tax, supply runs, Games leader, mode
+  — triple-tap for the test lab); top centre "The Whole Ring" pill (flies back to the world
+  view); top right the Night pill and a gold-edged Connect Wallet; left the Oracle panel (emblem
+  per event, count badge); right the selected home's card (its NFT painting as a thumbnail, Earns
+  chip, Earned/Level/Claimed/Pending/token/Invites/Plot/Owner rows, Manage Home for your own or
+  Share for others) or the colony's card, and the dock's pages in the same place; bottom the dock
+  (icons + labels) with a gold Found in the middle. Events: a glass notice above the dock plus
+  inscriptions rising from the colony or home in 3D (`RingScene.inscribe`). The world: golden
+  hour (low warm sun, long shadows, warm haze), gardens of olive and cypress around every home,
+  and a soft depth-of-field blur at the screen edges (`.dof`, desktop). Phones: compact header
+  with round Night and wallet buttons, scrolling stat bar, the dock along the bottom, cards and
+  pages as bottom sheets.
 - **Words:** home(s), found (build), supply run / supply ship (purchase), the Games (street
   race), the Oracle (feed), the Laws (white paper), Akropolis / Archon's Hall (Mayor / #0).
 - App icon: temple front in the orbit ring on deep blue (`web/scripts/build-icon.mjs`).

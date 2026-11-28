@@ -6,6 +6,7 @@ import { DISTRICTS, GAME, LIVE, TOKENS, cityToken, levelForUsd } from "../lib/co
 import { focus, getCity, onCityEvent, useCity, type CityEvent } from "../lib/store";
 import { ago as agoShort } from "../lib/feed";
 import { homeArtUrl } from "../lib/nftArt";
+import Icon from "./Icons";
 import { ink, useTheme } from "../lib/theme";
 
 const fmtTokens = (n: number) =>
@@ -23,6 +24,7 @@ export default function MapView() {
   const [noGL, setNoGL] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
   const [colony, setColony] = useState<number | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [procl, setProcl] = useState<(Proclamation & { key: number }) | null>(null);
   // Proclamations wait their turn: several events in a row read one after another.
   const queue = useRef<Proclamation[]>([]);
@@ -175,6 +177,12 @@ export default function MapView() {
     else delete document.documentElement.dataset.folio;
   }, [folioOpen]);
 
+  useEffect(() => {
+    const ring = () => { setSelected(null); setColony(null); sceneRef.current?.select(null); sceneRef.current?.flyHome(); };
+    window.addEventListener("elysion:ring", ring);
+    return () => window.removeEventListener("elysion:ring", ring);
+  }, []);
+
   const sel = selected ? city.buildings[selected - 1] : null;
   const d = sel ? DISTRICTS[sel.district] : null;
   const col = colony !== null ? DISTRICTS[colony] : null;
@@ -188,6 +196,8 @@ export default function MapView() {
   return (
     <div className="map">
       <div ref={host} className="map-canvas" />
+      {/* a soft depth of field at the edges, like a tilt-shift lens */}
+      <div className="dof" aria-hidden />
       <div className="map-overlay">
         <div ref={(el) => { labels.current[0] = el; }} className="place-label main" onClick={closeAll}>
           <span className="pl-name">Akropolis</span>
@@ -211,55 +221,63 @@ export default function MapView() {
       <div ref={inscriptions} className="inscriptions" aria-hidden />
       {!ready && !noGL && <div className="map-loading">Raising the ring</div>}
       {noGL && <div className="map-loading">This device can&apos;t draw the ring in 3D. Everything else works from the menu.</div>}
-      {(colony !== null || selected) && (
-        <button className="ring-back" onClick={closeAll}>The whole ring</button>
-      )}
       {procl && (
-        <div key={procl.key} className="proclamation" style={{ ["--c" as string]: procl.color }} onAnimationEnd={(e) => { if (e.animationName === "procl") next(); }} aria-live="polite">
-          <span className="pr-kicker">{procl.kicker}</span>
-          <b className="pr-big">{procl.big}</b>
-          <i className="pr-rule" />
-          <span className="pr-sub">{procl.sub}</span>
+        <div key={procl.key} className="notice glass" style={{ ["--c" as string]: procl.color }} onAnimationEnd={(e) => { if (e.animationName === "procl") next(); }} aria-live="polite">
+          <span className="notice-emblem"><Icon name={procl.kicker.startsWith("A supply") ? "ship" : procl.kicker.startsWith("A new floor") ? "leaf" : "laurel"} size={22} /></span>
+          <span className="notice-text">
+            <small>{procl.kicker}</small>
+            <b>{procl.big}</b>
+            <span>{procl.sub}</span>
+          </span>
         </div>
       )}
       {col && !sel && (
-        <article className="folio colony-folio" style={{ ["--c" as string]: col.colour }}>
-          <button className="close" onClick={closeAll} aria-label="Close">×</button>
-          <img className="folio-art" alt="" src={homeArtUrl({ id: 1, colony: col.id, style: 2, level: 3, invites: 0, earlyBird: false }, false)} />
-          <div className="folio-body">
-            <span className="folio-kicker">Colony</span>
-            <h2 className="folio-title">{col.city}</h2>
-            <p className="folio-sub">{col.role}.</p>
-            {leader === col.id && <p className="folio-lead">First in this week&apos;s Games</p>}
-            <dl className="folio-facts">
-              <div><dt>Earns</dt><dd><i className="tokdot" style={{ ["--t" as string]: ink(TOKENS[cityToken(col)]) }} />{TOKENS[cityToken(col)].token}</dd></div>
-              <div><dt>Homes</dt><dd>{(city.districtCount[col.id] ?? 0).toLocaleString()}</dd></div>
-              <div><dt>This week</dt><dd>+{city.newBuilds[col.id] ?? 0}</dd></div>
-              <div><dt>Landmark</dt><dd>{col.landmark}</dd></div>
-            </dl>
-            <button className="primary folio-cta" onClick={() => window.dispatchEvent(new CustomEvent("elysion:found", { detail: col.id }))}>
-              Found a home in {col.city}
-            </button>
+        <article className="card glass" style={{ ["--c" as string]: col.colour }}>
+          <div className="card-kicker">Colony · {col.landmark}<button className="close" onClick={closeAll} aria-label="Close"><Icon name="close" size={18} /></button></div>
+          <div className="card-title">
+            <img className="card-thumb" alt="" src={homeArtUrl({ id: 1, colony: col.id, style: 2, level: 3, invites: 0, earlyBird: false }, false)} />
+            <h2>{col.city}</h2>
           </div>
+          <p className="card-sub">{col.role}.</p>
+          <span className="earns"><i className="tokdot" style={{ ["--t" as string]: ink(TOKENS[cityToken(col)]) }} />Earns {TOKENS[cityToken(col)].token}</span>
+          <dl className="card-rows">
+            <div><dt>Homes</dt><dd>{(city.districtCount[col.id] ?? 0).toLocaleString()}</dd></div>
+            <div><dt>New this week</dt><dd>+{city.newBuilds[col.id] ?? 0}</dd></div>
+            <div><dt>The Games</dt><dd>{leader === col.id ? "Leading" : "Racing"}</dd></div>
+            <div><dt>Token</dt><dd>{TOKENS[cityToken(col)].token}</dd></div>
+          </dl>
+          <button className="card-btn" onClick={() => window.dispatchEvent(new CustomEvent("elysion:found", { detail: col.id }))}>
+            <Icon name="plus" size={18} /> Found a Home Here
+          </button>
         </article>
       )}
       {sel && d && (
-        <article className="folio home-folio" style={{ ["--c" as string]: d.colour }}>
-          <button className="close" onClick={() => { setSelected(null); sceneRef.current?.select(null); }} aria-label="Close">×</button>
-          <img className="folio-art" alt={`Home No. ${sel.id}`} src={homeArtUrl({ id: sel.id, colony: sel.district, style: sel.style, level: levelForUsd(sel.claimedUsd), invites: sel.invites, earlyBird: sel.earlyBird }, false)} />
-          <div className="folio-body">
-            <span className="folio-kicker">{d.city} · {d.styles[sel.style]}{sel.earlyBird ? " · early bird" : ""}</span>
-            <h2 className="folio-title">Home No. {sel.id}</h2>
-            <p className="folio-sub">Level {levelForUsd(sel.claimedUsd)} · plot {sel.plot + 1} of {d.city} · {sel.owner === city.me ? "yours" : `held by ${sel.owner.length > 20 ? `${sel.owner.slice(0, 6)}…${sel.owner.slice(-4)}` : sel.owner}`}</p>
-            <dl className="folio-facts">
-              <div><dt>Earned</dt><dd>${(sel.claimedUsd + sel.pendingUsd).toFixed(2)}</dd></div>
-              <div><dt>Waiting</dt><dd>${sel.pendingUsd.toFixed(2)}</dd></div>
-              {TOKENS.filter((t) => (sel.pendingTokens?.[t.id] ?? 0) > 0 || t.id === cityToken(d)).map((t) => (
-                <div key={t.id}><dt>{t.token}</dt><dd><i className="tokdot" style={{ ["--t" as string]: ink(t) }} />{fmtTokens(sel.pendingTokens?.[t.id] ?? 0)}</dd></div>
-              ))}
-              <div><dt>Lanterns</dt><dd>{sel.invites}</dd></div>
-            </dl>
+        <article className="card glass" style={{ ["--c" as string]: d.colour }}>
+          <div className="card-kicker">{d.city} · {d.styles[sel.style]}{sel.earlyBird ? " · Early bird" : ""}<button className="close" onClick={() => { setSelected(null); sceneRef.current?.select(null); }} aria-label="Close"><Icon name="close" size={18} /></button></div>
+          <div className="card-title">
+            <img className="card-thumb" alt={`Home No. ${sel.id}`} src={homeArtUrl({ id: sel.id, colony: sel.district, style: sel.style, level: levelForUsd(sel.claimedUsd), invites: sel.invites, earlyBird: sel.earlyBird }, false)} />
+            <h2>Home No. {sel.id}</h2>
           </div>
+          <span className="earns"><i className="tokdot" style={{ ["--t" as string]: ink(TOKENS[cityToken(d)]) }} />Earns {TOKENS[cityToken(d)].token}</span>
+          <dl className="card-rows">
+            <div><dt>Earned</dt><dd>${(sel.claimedUsd + sel.pendingUsd).toFixed(2)}</dd></div>
+            <div><dt>Level</dt><dd><Icon name="bars" size={15} stroke={1.8} /> {levelForUsd(sel.claimedUsd)}</dd></div>
+            <div><dt>Claimed</dt><dd>${sel.claimedUsd.toFixed(2)}</dd></div>
+            <div><dt>Pending</dt><dd>${sel.pendingUsd.toFixed(2)}</dd></div>
+            {TOKENS.filter((t) => (sel.pendingTokens?.[t.id] ?? 0) > 0 || t.id === cityToken(d)).map((t) => (
+              <div key={t.id}><dt>{t.token}</dt><dd>{fmtTokens(sel.pendingTokens?.[t.id] ?? 0)}</dd></div>
+            ))}
+            <div><dt>Invites</dt><dd>{sel.invites}</dd></div>
+            <div><dt>Plot</dt><dd>{d.city} {sel.plot + 1}</dd></div>
+            <div><dt>Owner</dt><dd>{sel.owner === city.me ? "You" : sel.owner.length > 20 ? `${sel.owner.slice(0, 6)}…${sel.owner.slice(-4)}` : sel.owner}</dd></div>
+          </dl>
+          {sel.owner === city.me ? (
+            <button className="card-btn" onClick={() => window.dispatchEvent(new Event("elysion:mine"))}><Icon name="gear" size={18} /> Manage Home</button>
+          ) : (
+            <button className="card-btn" onClick={() => { navigator.clipboard?.writeText(`${location.origin}${location.pathname}?home=${sel.id}`).catch(() => {}); setCopiedLink(true); setTimeout(() => setCopiedLink(false), 1400); }}>
+              <Icon name="share" size={18} /> {copiedLink ? "Link copied" : "Share this Home"}
+            </button>
+          )}
         </article>
       )}
     </div>

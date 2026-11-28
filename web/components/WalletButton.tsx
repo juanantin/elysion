@@ -1,5 +1,7 @@
 "use client";
 
+import Icon from "./Icons";
+
 import { useState } from "react";
 import { useAccount, useDisconnect } from "wagmi";
 import WalletSheet, { useConnectWallet } from "./WalletSheet";
@@ -18,6 +20,7 @@ export default function WalletButton() {
   if (isConnected && address) {
     return (
       <button className="btn wallet on" onClick={() => disconnect()} title="Disconnect">
+        <Icon name="wallet" size={20} />
         {short(address)}
         {/* The token balance once the city has read this wallet. */}
         {city.mode === "testnet" && city.me === address.toLowerCase() && (
@@ -40,7 +43,8 @@ export default function WalletButton() {
         // Before launch the site runs on sample data: explain that instead of connecting.
         onClick={() => (city.mode === "preview" ? setNotice(true) : doConnect())}
       >
-        {isPending ? "Connecting…" : "Connect wallet"}
+        <Icon name="wallet" size={20} />
+        {isPending ? "Connecting…" : "Connect Wallet"}
       </button>
       <WalletSheet />
       {notice && (

@@ -4,18 +4,21 @@ import { useEffect, useState } from "react";
 import { DISTRICTS, TOKENS } from "../lib/config";
 import { ago, startFeed, useFeed, type Post } from "../lib/feed";
 import { ink } from "../lib/theme";
+import Icon from "./Icons";
 
-/** One line of the chronicle: when, who, and what happened, in the colony's accent. */
+const when = (a: string) => (a === "now" ? "Just now" : `${a.replace("m", " min").replace("h", " h")} ago`);
+const KIND_ICON: Record<string, string> = { score: "ship", build: "laurel", level: "leaf", invite: "spark", news: "eye" };
+
+/** One entry of the Oracle: an emblem, what happened, and when. */
 export function PostCard({ p, now }: { p: Post; now: number }) {
   const D = p.city === null ? null : DISTRICTS[p.city];
   return (
     <div className={`entry ${p.kind}`} style={{ ["--c" as string]: D ? D.colour : "var(--gold)", ...(p.token !== undefined ? { ["--t" as string]: ink(TOKENS[p.token]) } : {}) }}>
-      <i className="entry-node" />
-      <div className="entry-head">
-        <span className="entry-who">{D ? D.city : "The Oracle"}</span>
-        <span className="entry-when">{ago(p.at, now)}</span>
+      <span className="entry-emblem"><Icon name={KIND_ICON[p.kind] ?? "spark"} size={20} /></span>
+      <div className="entry-body">
+        <p>{p.text}</p>
+        <span className="entry-when">{when(ago(p.at, now))}</span>
       </div>
-      <p>{p.text}</p>
     </div>
   );
 }
@@ -29,19 +32,22 @@ function useNow() {
   return now;
 }
 
-/** The chronicle on wide screens: a gold thread down the left edge, newest at the bottom. */
-export function FeedPanel() {
+/** The Oracle panel on wide screens: the latest three events. */
+export function FeedPanel({ onOpen }: { onOpen?: () => void }) {
   const posts = useFeed();
   const now = useNow();
   useEffect(() => startFeed(), []);
+  const fresh = posts.filter((p) => now - p.at < 10 * 60_000).length;
   return (
-    <aside className="chronicle" aria-label="The Oracle">
-      <div className="chronicle-title"><span>The Oracle</span><i className="live-dot" /></div>
-      <div className="chronicle-list">
-        {posts.slice(0, 3).reverse().map((p) => (
-          <PostCard key={p.id} p={p} now={now} />
-        ))}
-      </div>
+    <aside className="oracle glass" aria-label="The Oracle">
+      <button className="oracle-head" onClick={onOpen}>
+        <Icon name="spark" size={20} />
+        <span>The Oracle</span>
+        {fresh > 0 && <i className="badge">{Math.min(9, fresh)}</i>}
+      </button>
+      {posts.slice(0, 3).map((p) => (
+        <PostCard key={p.id} p={p} now={now} />
+      ))}
     </aside>
   );
 }
@@ -52,7 +58,7 @@ export function FeedTab() {
   const now = useNow();
   useEffect(() => startFeed(), []);
   return (
-    <div className="tab feed-list chronicle-full">
+    <div className="tab feed-list">
       {posts.map((p) => (
         <PostCard key={p.id} p={p} now={now} />
       ))}

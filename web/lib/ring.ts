@@ -258,7 +258,7 @@ export class RingScene {
     const pmrem = new THREE.PMREMGenerator(r);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.35;
-    this.scene.fog = new THREE.FogExp2(0xc8d5d6, 0.00011);
+    this.scene.fog = new THREE.FogExp2(0xdccfac, 0.00012);
     this.camera = new THREE.PerspectiveCamera(this.phone ? 50 : 36, el.clientWidth / el.clientHeight, 5, 60000);
 
     this.makeMaterials();
@@ -351,7 +351,7 @@ export class RingScene {
     geo.rotateX(Math.PI / 2);
     geo.translate(0, R, 0);
     const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), r = rng(3);
-    const a = new THREE.Color(0x647d56), b = new THREE.Color(0x87a06c), c2 = new THREE.Color(0x56704b), tmp = new THREE.Color();
+    const a = new THREE.Color(0x5d7c41), b = new THREE.Color(0x86a356), c2 = new THREE.Color(0x48663a), tmp = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), ang = Math.atan2(x, R - y);
       const n = Math.sin(ang * 23 + z * 0.004) * 0.5 + Math.sin(ang * 61 - z * 0.011) * 0.3 + (r() - 0.5) * 0.3;
@@ -370,7 +370,7 @@ export class RingScene {
         const p = ring.attributes.position, uv = ring.attributes.uv;
         for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); uv.setXY(i, (Math.atan2(y, x) / (Math.PI * 2)) * 26, (R - Math.hypot(x, y)) / 150); }
         const tex = t.clone(); tex.needsUpdate = true; tex.repeat.set(1, 1 / 8); tex.anisotropy = 8;
-        const wall = new THREE.Mesh(ring, new THREE.MeshStandardMaterial({ color: new THREE.Color(shade, shade, shade * 0.98), map: tex, roughness: 0.82, side: THREE.DoubleSide }));
+        const wall = new THREE.Mesh(ring, new THREE.MeshStandardMaterial({ color: new THREE.Color(shade * 0.92, shade * 0.86, shade * 0.74), map: tex, roughness: 0.86, side: THREE.DoubleSide }));
         wall.position.set(0, R, side * (W / 2 + 250 - tier * 140));
         wall.receiveShadow = true;
         this.scene.add(wall);
@@ -381,13 +381,13 @@ export class RingScene {
   private makeSky() {
     this.skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { sun: { value: new THREE.Vector3(-0.35, 0.55, -0.75).normalize() }, night: { value: 0 } },
+      uniforms: { sun: { value: new THREE.Vector3(-0.62, 0.3, -0.72).normalize() }, night: { value: 0 } },
       vertexShader: "varying vec3 vd; void main(){ vd = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
       fragmentShader: `uniform vec3 sun; uniform float night; varying vec3 vd;
         float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,45.164)))*43758.5453); }
         void main(){ float y = clamp(vd.y*.5+.5,0.,1.);
-          vec3 day = mix(vec3(.80,.85,.85), vec3(.55,.67,.73), smoothstep(.5,.75,y));
-          day = mix(day, vec3(.17,.27,.34), smoothstep(.78,1.,y));
+          vec3 day = mix(vec3(.97,.86,.66), vec3(.72,.74,.70), smoothstep(.48,.72,y));
+          day = mix(day, vec3(.26,.35,.40), smoothstep(.76,1.,y));
           vec3 dusk = mix(vec3(.30,.27,.33), vec3(.09,.12,.20), smoothstep(.45,.8,y));
           dusk = mix(dusk, vec3(.03,.05,.09), smoothstep(.8,1.,y));
           vec3 c = mix(day, dusk, night);
@@ -401,13 +401,14 @@ export class RingScene {
   }
 
   private makeLights() {
-    this.hemi = new THREE.HemisphereLight(0xdfe9ee, 0x5c6b4c, 0.75);
-    const sun = (this.sun = new THREE.DirectionalLight(0xfff1dc, 2.6));
-    sun.position.set(-0.35, 0.55, -0.75).multiplyScalar(2400);
+    this.hemi = new THREE.HemisphereLight(0xf2e2c2, 0x485733, 0.62);
+    // golden hour: a low warm sun from the far left, long soft shadows
+    const sun = (this.sun = new THREE.DirectionalLight(0xffcf8c, 3.1));
+    sun.position.set(-0.62, 0.3, -0.72).multiplyScalar(2600);
     sun.castShadow = true;
     const sz = this.phone ? 1024 : 2048;
     sun.shadow.mapSize.set(sz, sz);
-    Object.assign(sun.shadow.camera, { left: -1000, right: 1000, top: 800, bottom: -800, near: 100, far: 5500 });
+    Object.assign(sun.shadow.camera, { left: -1100, right: 1100, top: 900, bottom: -900, near: 100, far: 6500 });
     sun.shadow.bias = -0.0018;
     sun.shadow.normalBias = 2.5;
     this.scene.add(this.hemi, sun, sun.target);
@@ -670,7 +671,17 @@ export class RingScene {
       P("col", "gold", 1, 0.25, 4.5, 0.25, ry, undefined, -w / 2 - 2 + i * 3, d / 2 + 2.4);
       P("ball", "lantern", 5.6, 1.3, 1.3, 1.3, ry, undefined, -w / 2 - 2 + i * 3, d / 2 + 2.4);
     }
-    if (r() < 0.6) cypress(k, ...at(0), r, 0.7);
+    // a garden for every home: olive trees and cypresses around the podium, a clipped hedge
+    const plant = (dx: number, dz: number, kind: number, s = 1) => {
+      const cs = Math.cos(ry), sn = Math.sin(ry), ox = dx * cs + dz * sn, oz = -dx * sn + dz * cs;
+      const qx = x + ox * Math.cos(tilt), qy = y + ox * Math.sin(tilt), qz = z + oz;
+      if (kind === 0) cypress(k, qx, qy, qz, r, 0.62 * s);
+      else olive(k, qx, qy, qz, r, 0.75 * s);
+    };
+    plant(-w / 2 - 4.5, -d / 2 - 3, r() < 0.5 ? 0 : 1);
+    if (r() < 0.75) plant(w / 2 + 4, d / 2 + 3.5, r() < 0.6 ? 1 : 0, 0.9);
+    if (r() < 0.5) plant(w / 2 + 4.5, -d / 2 - 2, 0, 0.85);
+    P("box", "lawn", -0.2, w + 5, 1.6, 1.4, ry, undefined, 0, -d / 2 - 2.4); // hedge
   }
 
   private applyGrow(id: number, s: number) {
@@ -771,8 +782,8 @@ export class RingScene {
   flyToColony(i: number, instant = false) {
     const [x, z] = COLONY_POS[i];
     const c = new THREE.Vector3(x, groundY(x) + 20, z);
-    const off = this.phone ? new THREE.Vector3(0, 420, 470) : new THREE.Vector3(40, 230, 380);
-    this.flyToPoint(c.clone().add(off), c.clone().add(new THREE.Vector3(this.phone ? 0 : -90, 0, this.phone ? 70 : 0)), 1.6, instant); // pages open on the left: the colony sits right of centre
+    const off = this.phone ? new THREE.Vector3(0, 420, 470) : new THREE.Vector3(-40, 230, 380);
+    this.flyToPoint(c.clone().add(off), c.clone().add(new THREE.Vector3(this.phone ? 0 : 80, 0, this.phone ? 70 : 0)), 1.6, instant); // the card is on the right: the colony sits left of centre
   }
 
   /** One home, close up. */
@@ -780,8 +791,8 @@ export class RingScene {
     const ref = this.homes.get(id);
     if (!ref) return;
     const c = new THREE.Vector3(ref.x, ref.y + 12, ref.z);
-    const off = this.phone ? new THREE.Vector3(0, 120, 150) : new THREE.Vector3(50, 70, 110);
-    this.flyToPoint(c.clone().add(off), c.clone().add(new THREE.Vector3(this.phone ? 0 : -30, 0, this.phone ? 30 : 0)));
+    const off = this.phone ? new THREE.Vector3(0, 120, 150) : new THREE.Vector3(-50, 70, 110);
+    this.flyToPoint(c.clone().add(off), c.clone().add(new THREE.Vector3(this.phone ? 0 : 28, 0, this.phone ? 30 : 0)));
   }
 
   getCamera() {
@@ -896,16 +907,16 @@ export class RingScene {
     this.theme = theme;
     const night = theme === "dark";
     this.skyMat.uniforms.night.value = night ? 1 : 0;
-    this.sun.color.set(night ? 0xb8c8ff : 0xfff1dc);
-    this.sun.intensity = night ? 0.55 : 2.6;
-    this.hemi.color.set(night ? 0x3a4a66 : 0xdfe9ee);
-    this.hemi.groundColor.set(night ? 0x1c2418 : 0x5c6b4c);
-    this.hemi.intensity = night ? 0.5 : 0.75;
-    (this.scene.fog as THREE.FogExp2).color.set(night ? 0x1d2532 : 0xc8d5d6);
+    this.sun.color.set(night ? 0xb8c8ff : 0xffcf8c);
+    this.sun.intensity = night ? 0.55 : 3.1;
+    this.hemi.color.set(night ? 0x3a4a66 : 0xf2e2c2);
+    this.hemi.groundColor.set(night ? 0x1c2418 : 0x485733);
+    this.hemi.intensity = night ? 0.5 : 0.62;
+    (this.scene.fog as THREE.FogExp2).color.set(night ? 0x1d2532 : 0xdccfac);
     this.scene.environmentIntensity = night ? 0.12 : 0.35;
     (this.mats.glass as THREE.MeshStandardMaterial).emissiveIntensity = night ? 0.55 : 0;
     (this.mats.lantern as THREE.MeshStandardMaterial).emissiveIntensity = night ? 2.2 : 0.6;
-    this.renderer.toneMappingExposure = night ? 1.25 : 1.05;
+    this.renderer.toneMappingExposure = night ? 1.25 : 1.12;
     this.setLeader(this.leader);
   }
 
@@ -967,7 +978,7 @@ export class RingScene {
       v.copy(l.pos).project(this.camera);
       // hidden behind the camera, off screen, or where they would run into the masthead
       const sy = (-v.y * 0.5 + 0.5) * h;
-      const vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && sy > (w < 700 ? 330 : 270);
+      const vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && sy > (w < 700 ? 230 : 250);
       l.el.style.opacity = vis ? (camD < 260 ? "0.25" : "1") : "0";
       l.el.style.pointerEvents = vis ? "auto" : "none";
       l.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * h).toFixed(1)}px) translate(-50%, -100%)`;
