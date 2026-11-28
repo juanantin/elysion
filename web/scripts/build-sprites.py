@@ -151,7 +151,7 @@ def main():
         im = im.resize((2600, round(im.height * 2600 / im.width)), Image.LANCZOS)
         h = im.height
         fade = Image.linear_gradient("L").resize((im.width, h))  # 0 at top -> 255 at bottom
-        fade = Image.eval(fade, lambda v: 255 if v < 110 else max(0, 255 - (v - 110) * 255 // 110))
+        fade = Image.eval(fade, lambda v: 255 if v < 125 else max(0, 255 - (v - 125) * 255 // 50))
         im.putalpha(fade)
         im.save(os.path.join(OUT, "backdrop.webp"), "WEBP", quality=84, method=6)
         manifest["backdrop"] = {"file": "backdrop.webp", "w": im.width, "h": h, "ax": 0, "ay": 0}

@@ -26,6 +26,7 @@ const K = Math.SQRT1_2;
 /** Flat ground point → isometric screen point (world container space). */
 const iso = (fx: number, fy: number) => ({ x: (fx - fy) * K, y: (fx + fy) * K * 0.5 });
 const AKRO = { x: 0, y: 0 };
+const SPREAD = 1.12;
 /** Colony centres in plots (index = contract colony id), arranged around the Akropolis. */
 export const COLONY_POS: [number, number][] = ([
   [-23.3, -2.1], // Heliopolis (upper left on screen)
@@ -33,8 +34,27 @@ export const COLONY_POS: [number, number][] = ([
   [21.2, -9.9], // Neapolis (right)
   [-9.9, 21.2], // Kallipolis (left)
   [18.4, 18.4], // Thalassa (bottom)
-] as [number, number][]).map(([x, y]) => [x * 0.68, y * 0.68] as [number, number]);
-const LANDMARK_CLEAR = 3.4; // plots kept free around each landmark
+] as [number, number][]).map(([x, y]) => [x * SPREAD, y * SPREAD] as [number, number]);
+const LANDMARK_CLEAR = 3.4;
+/** Homes sit in blocks of 3 × 3 with a garden lane around each block (every fourth row is lane). */
+const BLOCK = 4;
+/** A green belt between neighbouring colonies, so each reads as its own town. */
+const BELT = 4;
+const GRID = 62;
+/** Is (x, y), in plots relative to its colony's centre, a garden lane rather than a plot? */
+const isLane = (x: number, y: number, c: number) => {
+  const m = (v: number) => ((v % BLOCK) + BLOCK) % BLOCK;
+  return m(x - Math.round(COLONY_POS[c][0])) === 0 || m(y - Math.round(COLONY_POS[c][1])) === 0;
+};
+/** Nearest colony to a ground point and how far inside its own territory the point is. */
+function territory(x: number, y: number) {
+  let best = 0, d1 = Infinity, d2 = Infinity;
+  COLONY_POS.forEach(([cx, cy], i) => {
+    const d = Math.hypot(x - cx, y - cy);
+    if (d < d1) { d2 = d1; d1 = d; best = i; } else if (d < d2) d2 = d;
+  });
+  return { c: best, d: d1, margin: d2 - d1 };
+} // plots kept free around each landmark
 const AKRO_CLEAR = 4.6;
 
 function rng(seed: number) {
@@ -54,12 +74,11 @@ const PLOTS: [number, number][][] = (() => {
   const out: [number, number][][] = COLONY_POS.map(() => []);
   const cells: { x: number; y: number; c: number; d: number }[] = [];
   const j = rng(77);
-  for (let x = -40; x <= 40; x++) {
-    for (let y = -40; y <= 40; y++) {
-      if (Math.hypot(x, y) < AKRO_CLEAR) continue;
-      let best = 0, bd = Infinity;
-      COLONY_POS.forEach(([cx, cy], i) => { const d = Math.hypot(x - cx, y - cy); if (d < bd) { bd = d; best = i; } });
-      if (bd < LANDMARK_CLEAR) continue;
+  for (let x = -GRID; x <= GRID; x++) {
+    for (let y = -GRID; y <= GRID; y++) {
+      if (Math.hypot(x, y) < AKRO_CLEAR + 1.5) continue;
+      const { c: best, d: bd, margin } = territory(x, y);
+      if (bd < LANDMARK_CLEAR || margin < BELT || isLane(x, y, best)) continue;
       if (COLONY_POS.some(([cx, cy]) => segDist(x, y, 0, 0, cx, cy) < 0.9)) continue; // avenues
       cells.push({ x: x + (j() - 0.5) * 0.12, y: y + (j() - 0.5) * 0.12, c: best, d: bd });
     }
@@ -71,7 +90,7 @@ const PLOTS: [number, number][][] = (() => {
 function plotAt(c: number, p: number): [number, number] {
   const l = PLOTS[c];
   if (p < l.length) return l[p];
-  const k = p - l.length, a = k * 2.399963, r = 30 + Math.sqrt(k), [cx, cy] = COLONY_POS[c];
+  const k = p - l.length, a = k * 2.399963, r = GRID * 0.62 + Math.sqrt(k), [cx, cy] = COLONY_POS[c];
   return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
 }
 const plotScreen = (c: number, p: number) => { const [x, y] = plotAt(c, p); return iso(x * P, y * P); };
@@ -102,6 +121,7 @@ export class RingScene {
   private fxLayer = new Container();
   private glowLayer = new Container();
   private backdrop: Sprite | null = null;
+  private backdropTop = 0;
   private homes = new Map<number, Home>();
   private trees: { s: Sprite; phase: number; amp: number }[] = [];
   private fillTrees: Sprite[] = [];
@@ -207,17 +227,17 @@ export class RingScene {
     tilt.scale.y = 0.5;
     tilt.addChild(flat);
     this.ground.addChild(tilt);
-    const R = 46 * P;
+    const R = (GRID + 40) * P;
     if (this.tex["tex-lawn"]) {
       const lawn = new TilingSprite({ texture: this.tex["tex-lawn"], width: R * 2, height: R * 2 });
       lawn.position.set(-R, -R);
-      lawn.tileScale.set(1.6);
+      lawn.tileScale.set(2.4);
       const soft = new ColorMatrixFilter();
       soft.saturate(-0.42, false);
       soft.brightness(0.98, true);
       lawn.filters = [soft];
       lawn.tint = 0xe2ead2;
-      lawn.alpha = 0.45;
+      lawn.alpha = 0.2;
       flat.addChild(lawn);
     }
     flat.addChildAt(new Graphics().rect(-R, -R, R * 2, R * 2).fill(0x8aa56c), 0);
@@ -290,9 +310,11 @@ export class RingScene {
       }
     }
     // groves on the outskirts and between the colonies
-    for (let i = 0; i < (this.phone ? 260 : 520); i++) {
-      const a = r() * Math.PI * 2, d = 7 + r() * 36, fx = Math.cos(a) * d, fy = Math.sin(a) * d;
-      if (COLONY_POS.some(([cx, cy]) => Math.hypot(fx - cx, fy - cy) < 10)) continue;
+    for (let i = 0; i < (this.phone ? 380 : 900); i++) {
+      const a = r() * Math.PI * 2, d = 7 + r() * (GRID - 4), fx = Math.cos(a) * d, fy = Math.sin(a) * d;
+      const t = territory(fx, fy);
+      // groves fill the green belts between colonies and the land beyond the built towns
+      if (t.margin > BELT - 0.6 && t.d < 26) continue;
       if (COLONY_POS.some(([cx, cy]) => segDist(fx, fy, 0, 0, cx, cy) < 1.6)) continue;
       const p = iso(fx * P, fy * P);
       plant(p.x, p.y, 0.3 + r() * 0.18);
@@ -401,8 +423,24 @@ export class RingScene {
     const count = COLONY_POS.map(() => 0);
     for (const b of buildings) count[b.district] = Math.max(count[b.district], b.plot + 1);
     const r = rng(41);
+    // garden lanes inside the built town: an olive or cypress at every other lane crossing
+    COLONY_POS.forEach(([cx, cy], c) => {
+      if (!count[c]) return;
+      const [ex, ey] = plotAt(c, count[c] - 1), reach = Math.hypot(ex - cx, ey - cy) + 0.5;
+      const ox = Math.round(cx), oy = Math.round(cy);
+      for (let x = -Math.ceil(reach); x <= reach; x += BLOCK) for (let y = -Math.ceil(reach); y <= reach; y += BLOCK) {
+        const gx = ox + Math.round(x / BLOCK) * BLOCK, gy = oy + Math.round(y / BLOCK) * BLOCK;
+        if (Math.hypot(gx - cx, gy - cy) > reach || Math.hypot(gx - cx, gy - cy) < LANDMARK_CLEAR) continue;
+        const t = territory(gx, gy);
+        if (t.c !== c || t.margin < BELT || ((gx + gy) / BLOCK) % 2) continue;
+        const q = iso(gx * P, gy * P), s = this.spr(names[Math.floor(r() * names.length)], 0.26 + r() * 0.06);
+        if (!s) continue;
+        this.add(s, q.x, q.y);
+        this.fillTrees.push(s);
+      }
+    });
     COLONY_POS.forEach((_, c) => {
-      for (let p = count[c]; p < count[c] + 70; p += 2) {
+      for (let p = count[c]; p < count[c] + 40; p += 3) {
         const q = plotScreen(c, p), s = this.spr(names[Math.floor(r() * names.length)], 0.28 + r() * 0.08);
         if (!s) continue;
         this.add(s, q.x, q.y);
@@ -549,8 +587,11 @@ export class RingScene {
     this.fly = { x0: this.world.x, y0: this.world.y, s0: this.world.scale.x, x1: tx, y1: ty, s1: s, start: performance.now(), dur };
   }
   private home(instant = false) {
-    const w = this.host.clientWidth;
-    this.view(this.phone ? -60 : -60, this.phone ? -520 : -420, this.phone ? 0.22 : Math.max(0.27, Math.min(0.36, w / 4200)), instant);
+    // the whole ring: all five towns in view, the Akropolis in the middle of the free area
+    const w = this.host.clientWidth, h = this.host.clientHeight;
+    const z = this.phone ? Math.min(0.13, w / 3000) : Math.max(0.1, Math.min(0.15, Math.min(w / 11600, h / 7000)));
+    const dx = this.phone ? 0 : Math.min(140, w * 0.1);
+    this.view(-dx / z, this.phone ? 250 - (h * 0.045) / z : -h * 0.06 / z, z, instant);
   }
   flyHome(instant = false) {
     this.home(instant);
@@ -583,7 +624,7 @@ export class RingScene {
   }
 
   private clampZoom(s: number) {
-    return Math.max(this.phone ? 0.12 : 0.16, Math.min(2.2, s));
+    return Math.max(this.phone ? 0.06 : 0.08, Math.min(2.2, s));
   }
   private zoomAt(sx: number, sy: number, s: number) {
     const before = this.toWorld(sx, sy), ns = this.clampZoom(s);
@@ -659,7 +700,9 @@ export class RingScene {
     const w = this.host.clientWidth, h = this.host.clientHeight, b = this.backdrop;
     const s = Math.max(w / b.texture.width, (h * 0.42) / b.texture.height);
     b.scale.set(s);
-    b.position.set((w - b.texture.width * s) / 2, 0);
+    // keep the sky band shallow so it never covers the far towns
+    this.backdropTop = Math.min(0, h * 0.37 - b.texture.height * 0.69 * s); // 0.69: where the baked fade ends
+    b.position.set((w - b.texture.width * s) / 2, this.backdropTop);
   }
 
   // ─────────── loop ───────────
@@ -677,8 +720,8 @@ export class RingScene {
     if (this.backdrop) {
       // visible when looking at the whole ring, gone when close to the ground
       const z = this.world.scale.x;
-      this.backdrop.alpha = Math.max(0, Math.min(1, (0.55 - z) / 0.25));
-      this.backdrop.y = Math.max(-140, Math.min(0, (this.world.y - this.host.clientHeight / 2) * 0.05)) - (1 - this.backdrop.alpha) * 60;
+      this.backdrop.alpha = Math.max(0, Math.min(1, (0.4 - z) / 0.2));
+      this.backdrop.y = this.backdropTop + Math.max(-140, Math.min(0, (this.world.y - this.host.clientHeight / 2) * 0.05)) - (1 - this.backdrop.alpha) * 60;
     }
     for (const h of this.homes.values()) {
       if (h.rise < 1) { h.rise = Math.min(1, h.rise + dt / 1.1); this.applyHome(h); }

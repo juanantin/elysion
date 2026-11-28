@@ -83,7 +83,9 @@ proportions, neon, purple gradients, cyberpunk, bulky dashboard cards.
   citizens walk the avenues, clouds and their shadows drift, egrets cross, the airship flies in on
   a purchase, homes rise with dust, level-ups bump with sparkles, night relights with window glows.
 - **Homes on the map are the chain's homes:** each sits on its plot (`PLOTS`, a fixed grid per
-  colony sorted by distance to the landmark, so a state update never reshuffles), shaped by its
+  colony sorted by distance to the landmark, so a state update never reshuffles; homes in 3×3
+  blocks with garden lanes, a green belt of groves between colonies so each reads as its own town —
+  Juan found the solid carpet of homes confusing, 28 Nov 2026), shaped by its
   style, compact up to level 2 and grand from level 3, growing a little each level; a gold ring under
   the player's homes. New homes rise; a level-up grows a floor with sparks; a
   purchase flies the supply ship to the colony and pulses light there; the Games leader keeps a
