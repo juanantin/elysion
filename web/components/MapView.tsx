@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { RingScene } from "../lib/ring";
+import { RingScene } from "../lib/world";
 import { DISTRICTS, GAME, LIVE, TOKENS, cityToken, levelForUsd } from "../lib/config";
 import { focus, getCity, onCityEvent, useCity, type CityEvent } from "../lib/store";
 import { ago as agoShort } from "../lib/feed";

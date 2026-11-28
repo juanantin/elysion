@@ -71,15 +71,21 @@ classical architecture with elegant modern villas, cypress and olive, lush green
 atmospheric haze, an immense curved horizon. Palette: marble #E7E5DC, olive #647D56,
 atmospheric blue #8DA8B7, deep space #14252D, muted gold #C5B28A. Avoid candy colours, toy
 proportions, neon, purple gradients, cyberpunk, bulky dashboard cards.
-- **The ring (`web/lib/ring.ts`, three.js):** the habitable surface of a ring (radius 4,800,
-  axis along the view) curves up on both sides; monumental arcaded rim walls close the far end;
-  sky shader with day and night; distant white towns, towers and olive groves on the slopes;
-  clouds, birds, water shimmer. The Akropolis on a five-tier terrace; each colony on marble
-  terraces around its landmark; processional avenues of cypress. Instanced geometry only.
+- **The world (`web/lib/world.ts`, PixiJS) is a painted isometric map (Juan, 28 Nov 2026: sprites
+  that look alive, "sci-fi meets ancient Greece" from Elysium film stills).** Art style B: pristine
+  white marble colonnades and pediments fused with needle spires, sweeping white arches and glass
+  lattice domes, crisp cool daylight. Generated with Higgsfield (gpt_image_2_6, transparent PNG):
+  30 homes (5 colonies × villa/tower/temple × compact/grand), 6 landmarks, tree sheet, airship,
+  clouds, ground texture, and a backdrop of the ring rising into space. Raw files live in
+  `assets/gen/` (gitignored); `python3 web/scripts/build-sprites.py` cleans fringes, trims, finds
+  anchors, cuts sheets and writes `web/public/world/*.webp` + `manifest.json` (committed). The
+  backdrop sits above the land with a baked fade and shows only when zoomed out. Life: trees sway,
+  citizens walk the avenues, clouds and their shadows drift, egrets cross, the airship flies in on
+  a purchase, homes rise with dust, level-ups bump with sparkles, night relights with window glows.
 - **Homes on the map are the chain's homes:** each sits on its plot (`PLOTS`, a fixed grid per
   colony sorted by distance to the landmark, so a state update never reshuffles), shaped by its
-  style, one floor per level (10 drawn), crown in the colony accent, gold lanterns for invites,
-  a gold ring under the player's homes. New homes rise; a level-up grows a floor with sparks; a
+  style, compact up to level 2 and grand from level 3, growing a little each level; a gold ring under
+  the player's homes. New homes rise; a level-up grows a floor with sparks; a
   purchase flies the supply ship to the colony and pulses light there; the Games leader keeps a
   soft gold light on its monument. Decorative motion never fakes financial events.
 - **Camera:** world view → colony view (tap a label or terrace) → home close-up (tap a home,

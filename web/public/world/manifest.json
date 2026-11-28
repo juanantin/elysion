@@ -1,0 +1,415 @@
+{
+ "home-helio-villa-s": {
+  "file": "home-helio-villa-s.webp",
+  "w": 256,
+  "h": 240,
+  "ax": 137.0,
+  "ay": 232.2
+ },
+ "home-helio-villa-l": {
+  "file": "home-helio-villa-l.webp",
+  "w": 256,
+  "h": 237,
+  "ax": 131.0,
+  "ay": 229.3
+ },
+ "home-helio-tower-s": {
+  "file": "home-helio-tower-s.webp",
+  "w": 184,
+  "h": 281,
+  "ax": 84.0,
+  "ay": 272.4
+ },
+ "home-helio-tower-l": {
+  "file": "home-helio-tower-l.webp",
+  "w": 184,
+  "h": 274,
+  "ax": 86.0,
+  "ay": 265.5
+ },
+ "home-helio-temple-s": {
+  "file": "home-helio-temple-s.webp",
+  "w": 256,
+  "h": 252,
+  "ax": 128.0,
+  "ay": 244.0
+ },
+ "home-helio-temple-l": {
+  "file": "home-helio-temple-l.webp",
+  "w": 256,
+  "h": 246,
+  "ax": 135.0,
+  "ay": 238.1
+ },
+ "home-astro-villa-s": {
+  "file": "home-astro-villa-s.webp",
+  "w": 256,
+  "h": 246,
+  "ax": 138.0,
+  "ay": 238.1
+ },
+ "home-astro-villa-l": {
+  "file": "home-astro-villa-l.webp",
+  "w": 256,
+  "h": 253,
+  "ax": 155.0,
+  "ay": 244.9
+ },
+ "home-astro-tower-s": {
+  "file": "home-astro-tower-s.webp",
+  "w": 184,
+  "h": 279,
+  "ax": 92.0,
+  "ay": 270.4
+ },
+ "home-astro-tower-l": {
+  "file": "home-astro-tower-l.webp",
+  "w": 184,
+  "h": 272,
+  "ax": 91.0,
+  "ay": 263.6
+ },
+ "home-astro-temple-s": {
+  "file": "home-astro-temple-s.webp",
+  "w": 256,
+  "h": 250,
+  "ax": 139.0,
+  "ay": 242.0
+ },
+ "home-astro-temple-l": {
+  "file": "home-astro-temple-l.webp",
+  "w": 256,
+  "h": 246,
+  "ax": 127.0,
+  "ay": 237.1
+ },
+ "home-nea-villa-s": {
+  "file": "home-nea-villa-s.webp",
+  "w": 256,
+  "h": 239,
+  "ax": 136.0,
+  "ay": 231.2
+ },
+ "home-nea-villa-l": {
+  "file": "home-nea-villa-l.webp",
+  "w": 256,
+  "h": 261,
+  "ax": 146.0,
+  "ay": 252.8
+ },
+ "home-nea-tower-s": {
+  "file": "home-nea-tower-s.webp",
+  "w": 184,
+  "h": 275,
+  "ax": 83.0,
+  "ay": 266.5
+ },
+ "home-nea-tower-l": {
+  "file": "home-nea-tower-l.webp",
+  "w": 184,
+  "h": 281,
+  "ax": 97.0,
+  "ay": 272.4
+ },
+ "home-nea-temple-s": {
+  "file": "home-nea-temple-s.webp",
+  "w": 256,
+  "h": 255,
+  "ax": 124.0,
+  "ay": 246.9
+ },
+ "home-nea-temple-l": {
+  "file": "home-nea-temple-l.webp",
+  "w": 256,
+  "h": 235,
+  "ax": 97.0,
+  "ay": 227.3
+ },
+ "home-kalli-villa-s": {
+  "file": "home-kalli-villa-s.webp",
+  "w": 256,
+  "h": 244,
+  "ax": 156.0,
+  "ay": 236.1
+ },
+ "home-kalli-villa-l": {
+  "file": "home-kalli-villa-l.webp",
+  "w": 256,
+  "h": 244,
+  "ax": 165.0,
+  "ay": 236.1
+ },
+ "home-kalli-tower-s": {
+  "file": "home-kalli-tower-s.webp",
+  "w": 184,
+  "h": 281,
+  "ax": 92.0,
+  "ay": 272.4
+ },
+ "home-kalli-tower-l": {
+  "file": "home-kalli-tower-l.webp",
+  "w": 184,
+  "h": 275,
+  "ax": 95.0,
+  "ay": 266.5
+ },
+ "home-kalli-temple-s": {
+  "file": "home-kalli-temple-s.webp",
+  "w": 256,
+  "h": 256,
+  "ax": 141.0,
+  "ay": 247.9
+ },
+ "home-kalli-temple-l": {
+  "file": "home-kalli-temple-l.webp",
+  "w": 256,
+  "h": 257,
+  "ax": 141.0,
+  "ay": 248.9
+ },
+ "home-thal-villa-s": {
+  "file": "home-thal-villa-s.webp",
+  "w": 256,
+  "h": 231,
+  "ax": 129.0,
+  "ay": 222.4
+ },
+ "home-thal-villa-l": {
+  "file": "home-thal-villa-l.webp",
+  "w": 256,
+  "h": 246,
+  "ax": 177.0,
+  "ay": 238.1
+ },
+ "home-thal-tower-s": {
+  "file": "home-thal-tower-s.webp",
+  "w": 184,
+  "h": 267,
+  "ax": 92.0,
+  "ay": 258.7
+ },
+ "home-thal-tower-l": {
+  "file": "home-thal-tower-l.webp",
+  "w": 184,
+  "h": 281,
+  "ax": 100.0,
+  "ay": 273.4
+ },
+ "home-thal-temple-s": {
+  "file": "home-thal-temple-s.webp",
+  "w": 256,
+  "h": 241,
+  "ax": 130.0,
+  "ay": 233.2
+ },
+ "home-thal-temple-l": {
+  "file": "home-thal-temple-l.webp",
+  "w": 256,
+  "h": 235,
+  "ax": 155.0,
+  "ay": 227.3
+ },
+ "lm-akro": {
+  "file": "lm-akro.webp",
+  "w": 900,
+  "h": 867,
+  "ax": 479.0,
+  "ay": 848.7
+ },
+ "lm-helio": {
+  "file": "lm-helio.webp",
+  "w": 630,
+  "h": 627,
+  "ax": 387.0,
+  "ay": 612.5
+ },
+ "lm-astro": {
+  "file": "lm-astro.webp",
+  "w": 630,
+  "h": 624,
+  "ax": 322.0,
+  "ay": 610.5
+ },
+ "lm-nea": {
+  "file": "lm-nea.webp",
+  "w": 630,
+  "h": 554,
+  "ax": 331.0,
+  "ay": 538.9
+ },
+ "lm-kalli": {
+  "file": "lm-kalli.webp",
+  "w": 630,
+  "h": 528,
+  "ax": 441.0,
+  "ay": 514.4
+ },
+ "lm-thal": {
+  "file": "lm-thal.webp",
+  "w": 630,
+  "h": 558,
+  "ax": 295.0,
+  "ay": 545.8
+ },
+ "tree-0": {
+  "file": "tree-0.webp",
+  "w": 176,
+  "h": 371,
+  "ax": 57.0,
+  "ay": 361.6
+ },
+ "tree-1": {
+  "file": "tree-1.webp",
+  "w": 168,
+  "h": 270,
+  "ax": 69.0,
+  "ay": 262.6
+ },
+ "tree-2": {
+  "file": "tree-2.webp",
+  "w": 200,
+  "h": 198,
+  "ax": 84.0,
+  "ay": 192.0
+ },
+ "tree-3": {
+  "file": "tree-3.webp",
+  "w": 149,
+  "h": 247,
+  "ax": 44.0,
+  "ay": 240.1
+ },
+ "tree-4": {
+  "file": "tree-4.webp",
+  "w": 200,
+  "h": 195,
+  "ax": 97.0,
+  "ay": 189.1
+ },
+ "tree-5": {
+  "file": "tree-5.webp",
+  "w": 200,
+  "h": 216,
+  "ax": 86.0,
+  "ay": 210.7
+ },
+ "tree-6": {
+  "file": "tree-6.webp",
+  "w": 200,
+  "h": 167,
+  "ax": 92.0,
+  "ay": 162.7
+ },
+ "tree-7": {
+  "file": "tree-7.webp",
+  "w": 200,
+  "h": 187,
+  "ax": 87.0,
+  "ay": 181.3
+ },
+ "walker-0": {
+  "file": "walker-0.webp",
+  "w": 64,
+  "h": 161,
+  "ax": 49.0,
+  "ay": 155.8
+ },
+ "walker-1": {
+  "file": "walker-1.webp",
+  "w": 64,
+  "h": 140,
+  "ax": 47.0,
+  "ay": 135.2
+ },
+ "walker-2": {
+  "file": "walker-2.webp",
+  "w": 64,
+  "h": 147,
+  "ax": 56.0,
+  "ay": 142.1
+ },
+ "walker-3": {
+  "file": "walker-3.webp",
+  "w": 64,
+  "h": 174,
+  "ax": 53.0,
+  "ay": 168.5
+ },
+ "walker-4": {
+  "file": "walker-4.webp",
+  "w": 64,
+  "h": 153,
+  "ax": 49.0,
+  "ay": 146.9
+ },
+ "walker-5": {
+  "file": "walker-5.webp",
+  "w": 64,
+  "h": 152,
+  "ax": 57.0,
+  "ay": 147.0
+ },
+ "walker-6": {
+  "file": "walker-6.webp",
+  "w": 64,
+  "h": 169,
+  "ax": 52.0,
+  "ay": 163.6
+ },
+ "walker-7": {
+  "file": "walker-7.webp",
+  "w": 64,
+  "h": 175,
+  "ax": 49.0,
+  "ay": 169.5
+ },
+ "cloud-0": {
+  "file": "cloud-0.webp",
+  "w": 467,
+  "h": 291,
+  "ax": 233.5,
+  "ay": 145.5
+ },
+ "cloud-1": {
+  "file": "cloud-1.webp",
+  "w": 476,
+  "h": 254,
+  "ax": 238.0,
+  "ay": 127.0
+ },
+ "cloud-2": {
+  "file": "cloud-2.webp",
+  "w": 473,
+  "h": 266,
+  "ax": 236.5,
+  "ay": 133.0
+ },
+ "cloud-3": {
+  "file": "cloud-3.webp",
+  "w": 482,
+  "h": 260,
+  "ax": 241.0,
+  "ay": 130.0
+ },
+ "airship": {
+  "file": "airship.webp",
+  "w": 520,
+  "h": 329,
+  "ax": 260.0,
+  "ay": 164.5
+ },
+ "backdrop": {
+  "file": "backdrop.webp",
+  "w": 2600,
+  "h": 1114,
+  "ax": 0,
+  "ay": 0
+ },
+ "tex-lawn": {
+  "file": "tex-lawn.webp",
+  "w": 512,
+  "h": 512,
+  "ax": 0,
+  "ay": 0
+ }
+}
