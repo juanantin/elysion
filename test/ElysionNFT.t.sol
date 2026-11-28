@@ -171,3 +171,32 @@ contract ElysionNFTTest is BaseTest {
         return string(out);
     }
 }
+
+contract ElysionNFTArtLinksTest is BaseTest {
+    function setUp() public override {
+        super.setUp();
+        vm.warp(START);
+    }
+
+    function test_setArtOnceByDeployerOnly() public {
+        vm.prank(alice);
+        vm.expectRevert(ElysionNFT.NotDeployer.selector);
+        nft.setArt("ipfs://art/", "ipfs://viewer/index.html");
+        vm.expectRevert(ElysionNFT.BadConfig.selector);
+        nft.setArt("", "");
+        nft.setArt("ipfs://art/", "ipfs://viewer/index.html");
+        assertEq(nft.artBase(), "ipfs://art/");
+        vm.expectRevert(ElysionNFT.ArtAlreadySet.selector);
+        nft.setArt("ipfs://other/", "");
+    }
+
+    function test_artKeyFollowsColonyStyleAndLevel() public {
+        uint256 id = build(alice, 1, 2, 0); // Astropolis temple
+        assertEq(nft.artKey(id), "astro-temple-s");
+        assertEq(nft.artKey(0), "akro");
+        // the URI still decodes to a data URL either way
+        assertGt(bytes(nft.tokenURI(id)).length, 1000);
+        nft.setArt("ipfs://art/", "ipfs://viewer/index.html");
+        assertGt(bytes(nft.tokenURI(id)).length, 1000);
+    }
+}

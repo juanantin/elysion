@@ -8,7 +8,7 @@ import { approve, buildMine, claim, focus, getCity, quoteBuild, sendHideout, ui,
 import { isAddress } from "viem";
 import { describeError, testActions } from "../lib/chain";
 import { Rosette } from "./Logo";
-import { homeArtUrl } from "../lib/nftArt";
+import { paintingUrl } from "../lib/painting";
 
 const fmt = (n: number, d = 0) => n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
 const fmtT = (n: number) =>
@@ -81,7 +81,7 @@ export function BuildTab() {
     return (
       <div className="tab">
         <div className="success">
-          {district !== null && style !== null && <img className="success-art" alt={`Home No. ${done}`} src={homeArtUrl({ id: done, colony: district, style, level: 1, invites: 0, earlyBird: !!city.chain?.isEarlyBird })} />}
+          {district !== null && style !== null && <img className="success-art" alt={`Home No. ${done}`} src={paintingUrl({ id: done, colony: district, style, level: 1, invites: 0, earlyBird: !!city.chain?.isEarlyBird })} />}
           <div className="big">Home No. {done} is founded</div>
           <p>It earns its colony's token from every supply run from now on. Claim to make it grow a floor.</p>
           <div className="row">
@@ -137,7 +137,7 @@ export function BuildTab() {
           <div className="style-grid">
             {DISTRICTS[district].styles.map((name, i) => (
               <button key={name} className={`style-btn ${style === i ? "on" : ""}`} style={{ ["--c" as string]: ink(DISTRICTS[district]) }} onClick={() => setStyle(i as 0 | 1 | 2)}>
-                <img className="style-art" alt="" src={homeArtUrl({ id: 1, colony: district, style: i, level: 2, invites: 0, earlyBird: false }, false)} />
+                <img className="style-art" alt="" src={paintingUrl({ id: 1, colony: district, style: i, level: 2, invites: 0, earlyBird: false })} />
                 <span>{name}</span>
               </button>
             ))}
@@ -242,7 +242,7 @@ export function MyPalazzoTab() {
           return (
             <div key={b.id} className="pal-card" style={{ ["--c" as string]: ink(D) }}>
               <button className="pal-head" onClick={() => focus(b.id)}>
-                <img className="pal-art" alt="" src={homeArtUrl({ id: b.id, colony: b.district, style: b.style, level: lvl, invites: b.invites, earlyBird: b.earlyBird }, false)} />
+                <img className="pal-art" alt="" src={paintingUrl({ id: b.id, colony: b.district, style: b.style, level: lvl, invites: b.invites, earlyBird: b.earlyBird })} />
                 <span>
                   <b>No. {b.id}</b> {D.city} · {D.styles[b.style]}
                   <span className="muted small block">Level {lvl} · earns {TOKENS[D.earns].token} · plot {b.plot + 1}</span>

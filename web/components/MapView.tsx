@@ -5,7 +5,7 @@ import { RingScene } from "../lib/world";
 import { DISTRICTS, GAME, LIVE, TOKENS, cityToken, levelForUsd } from "../lib/config";
 import { focus, getCity, onCityEvent, useCity, type CityEvent } from "../lib/store";
 import { ago as agoShort } from "../lib/feed";
-import { homeArtUrl } from "../lib/nftArt";
+import { paintingUrl } from "../lib/painting";
 import Icon from "./Icons";
 import { ink, useTheme } from "../lib/theme";
 
@@ -235,7 +235,7 @@ export default function MapView() {
         <article className="card glass" style={{ ["--c" as string]: col.colour }}>
           <div className="card-kicker">Colony · {col.landmark}<button className="close" onClick={closeAll} aria-label="Close"><Icon name="close" size={18} /></button></div>
           <div className="card-title">
-            <img className="card-thumb" alt="" src={homeArtUrl({ id: 1, colony: col.id, style: 2, level: 3, invites: 0, earlyBird: false }, false)} />
+            <img className="card-thumb" alt="" src={paintingUrl({ id: 1, colony: col.id, style: 2, level: 3 })} />
             <h2>{col.city}</h2>
           </div>
           <p className="card-sub">{col.role}.</p>
@@ -255,7 +255,7 @@ export default function MapView() {
         <article className="card glass" style={{ ["--c" as string]: d.colour }}>
           <div className="card-kicker">{d.city} · {d.styles[sel.style]}{sel.earlyBird ? " · Early bird" : ""}<button className="close" onClick={() => { setSelected(null); sceneRef.current?.select(null); }} aria-label="Close"><Icon name="close" size={18} /></button></div>
           <div className="card-title">
-            <img className="card-thumb" alt={`Home No. ${sel.id}`} src={homeArtUrl({ id: sel.id, colony: sel.district, style: sel.style, level: levelForUsd(sel.claimedUsd), invites: sel.invites, earlyBird: sel.earlyBird }, false)} />
+            <img className="card-thumb" alt={`Home No. ${sel.id}`} src={paintingUrl({ id: sel.id, colony: sel.district, style: sel.style, level: levelForUsd(sel.claimedUsd), invites: sel.invites, earlyBird: sel.earlyBird })} />
             <h2>Home No. {sel.id}</h2>
           </div>
           <span className="earns"><i className="tokdot" style={{ ["--t" as string]: ink(TOKENS[cityToken(d)]) }} />Earns {TOKENS[cityToken(d)].token}</span>

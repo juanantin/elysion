@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ELYSION Home</title>
+<!-- The animated NFT (animation_url). Self-contained: no network besides its own art/ folder,
+     so it works inside marketplace sandboxes. Params: id, k (art key), l (level), i (invites), e (early bird). -->
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1422; overflow: hidden; font-family: Georgia, "Times New Roman", serif; }
+  .stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  .frame { position: relative; width: min(100vw, 100vh); height: min(100vw, 100vh); overflow: hidden; }
+  .art { position: absolute; inset: 0; background-size: cover; background-position: center; animation: drift 24s ease-in-out infinite alternate; transform-origin: 50% 78%; }
+  @keyframes drift { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.09) translate(-1.2%, -1%); } }
+  .rays { position: absolute; inset: -20%; background: conic-gradient(from 200deg at 82% 10%, transparent 0 20deg, rgba(255,255,255,.16) 24deg, transparent 32deg, rgba(255,255,255,.1) 40deg, transparent 50deg, rgba(255,255,255,.12) 58deg, transparent 70deg 360deg); mix-blend-mode: screen; animation: rays 12s ease-in-out infinite alternate; }
+  @keyframes rays { from { opacity: .35; transform: rotate(-2deg); } to { opacity: .8; transform: rotate(2deg); } }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .edge { position: absolute; inset: 3.2%; border: 1px solid rgba(232, 226, 205, .55); pointer-events: none; }
+  .edge::after { content: ""; position: absolute; inset: 6px; border: 1px solid rgba(232, 226, 205, .2); }
+  .tl, .tr { position: absolute; top: 6.5%; color: #f6f2e6; text-shadow: 0 1px 10px rgba(5, 12, 20, .7); }
+  .tl { left: 7%; }
+  .tr { right: 7%; text-align: right; }
+  .brand { font-size: 2.2vmin; letter-spacing: .45em; opacity: .85; }
+  .name { font-size: 6.2vmin; margin-top: 1vmin; }
+  .sub { font-family: Helvetica, Arial, sans-serif; font-size: 2.1vmin; opacity: .85; margin-top: .6vmin; }
+  .no { font-size: 4.2vmin; }
+  .lvl { font-family: Helvetica, Arial, sans-serif; font-size: 2vmin; letter-spacing: .3em; color: #e8d39f; margin-top: .8vmin; }
+  .badge { display: inline-block; margin-top: 1.2vmin; padding: .5vmin 1.4vmin; border: 1px solid rgba(232, 211, 159, .7); border-radius: 99px; font-family: Helvetica, Arial, sans-serif; font-size: 1.6vmin; letter-spacing: .2em; color: #e8d39f; }
+  .lanterns { position: absolute; left: 7%; bottom: 7%; display: flex; gap: 1.4vmin; }
+  .lantern { width: 1.6vmin; height: 1.6vmin; border-radius: 50%; background: #ffe2a8; box-shadow: 0 0 2vmin #ffc46b; animation: glow 2.6s ease-in-out infinite alternate; }
+  @keyframes glow { from { opacity: .55; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .art, .rays, .lantern { animation: none; } }
+</style>
+</head>
+<body>
+<div class="stage"><div class="frame">
+  <div class="art" id="art"></div>
+  <div class="rays"></div>
+  <canvas id="fx"></canvas>
+  <div class="edge"></div>
+  <div class="tl"><div class="brand">ELYSION</div><div class="name" id="name"></div><div class="sub" id="sub"></div><div id="eb"></div></div>
+  <div class="tr"><div class="no" id="no"></div><div class="lvl" id="lvl"></div></div>
+  <div class="lanterns" id="lan"></div>
+</div></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const id = +(q.get("id") || 0), key = (q.get("k") || "akro").replace(/[^a-z-]/g, ""), level = +(q.get("l") || 1), inv = Math.min(5, +(q.get("i") || 0));
+  const C = { helio: "Heliopolis", astro: "Astropolis", nea: "Neapolis", kalli: "Kallipolis", thal: "Thalassa" };
+  const S = { villa: "Villa", tower: "Tower", temple: "Temple" };
+  const [c, s] = key.split("-");
+  document.getElementById("art").style.backgroundImage = `url(art/${key}.png), url(art/${key}.webp)`;
+  document.getElementById("name").textContent = key === "akro" ? "Akropolis" : C[c] || "";
+  document.getElementById("sub").textContent = key === "akro" ? "The Archon's Hall" : S[s] || "";
+  document.getElementById("no").textContent = `No. ${id}`;
+  document.getElementById("lvl").textContent = `LEVEL ${level}`;
+  if (q.get("e") === "1") document.getElementById("eb").innerHTML = '<span class="badge">EARLY BIRD</span>';
+  document.getElementById("lan").innerHTML = '<span class="lantern"></span>'.repeat(inv);
+  // drifting light motes and, from level 3, a soft shimmer that grows with the home
+  const cv = document.getElementById("fx"), g = cv.getContext("2d");
+  const motes = Array.from({ length: 28 + Math.min(40, level * 3) }, () => ({ x: Math.random(), y: Math.random(), r: .6 + Math.random() * 1.8, v: .02 + Math.random() * .05, p: Math.random() * 6 }));
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function frame(t) {
+    const w = cv.width = cv.clientWidth * devicePixelRatio, h = cv.height = cv.clientHeight * devicePixelRatio;
+    g.clearRect(0, 0, w, h);
+    for (const m of motes) {
+      if (!reduce) { m.y -= m.v / 60; if (m.y < -0.02) m.y = 1.02; }
+      const a = .25 + .35 * Math.sin(t / 900 + m.p);
+      g.fillStyle = `rgba(255, 246, 220, ${Math.max(0, a)})`;
+      g.beginPath(); g.arc((m.x + Math.sin(t / 3000 + m.p) * .01) * w, m.y * h, m.r * devicePixelRatio, 0, 7); g.fill();
+    }
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -35,6 +35,11 @@ contract ElysionNFT is ERC721Enumerable, ReentrancyGuard {
     IElysionPricing public immutable pricing;
     address private immutable deployer;
     IElysionVault public vault;
+    /// The painted art (folder of PNGs, e.g. ipfs://CID/) and the animated viewer page
+    /// (e.g. ipfs://CID/viewer.html). Set once by the deployer after the upload, then frozen.
+    /// Until set, every NFT shows the on-chain drawing.
+    string public artBase;
+    string public viewerBase;
 
     struct Building {
         uint8 district;
@@ -53,6 +58,7 @@ contract ElysionNFT is ERC721Enumerable, ReentrancyGuard {
     uint256 public totalBurned;
 
     event VaultSet(address vault);
+    event ArtSet(string artBase, string viewerBase);
     event Built(
         uint256 indexed id,
         address indexed owner,
@@ -72,6 +78,7 @@ contract ElysionNFT is ERC721Enumerable, ReentrancyGuard {
     error NotDeployer();
     error VaultAlreadySet();
     error BadConfig();
+    error ArtAlreadySet();
 
     constructor(IERC20 elysion_, IElysionPricing pricing_, address mayorOwner, uint8 districts_)
         ERC721("ELYSION", "HOME")
@@ -95,6 +102,16 @@ contract ElysionNFT is ERC721Enumerable, ReentrancyGuard {
         if (address(vault_) == address(0)) revert BadConfig();
         vault = vault_;
         emit VaultSet(address(vault_));
+    }
+
+    /// @notice One-time link to the painted art and its viewer (both permanent IPFS folders).
+    function setArt(string calldata artBase_, string calldata viewerBase_) external {
+        if (msg.sender != deployer) revert NotDeployer();
+        if (bytes(artBase).length != 0) revert ArtAlreadySet();
+        if (bytes(artBase_).length == 0) revert BadConfig();
+        artBase = artBase_;
+        viewerBase = viewerBase_;
+        emit ArtSet(artBase_, viewerBase_);
     }
 
     // ─────────────────────────── Build ───────────────────────────
@@ -165,11 +182,56 @@ contract ElysionNFT is ERC721Enumerable, ReentrancyGuard {
 
     function tokenURI(uint256 id) public view override returns (string memory) {
         _requireOwned(id);
+        return string.concat("data:application/json;base64,", Base64.encode(bytes(_json(id))));
+    }
+
+    /// The art key of a home: colony-style-size (size by level: compact to 2, grand from 3).
+    function artKey(uint256 id) public view returns (string memory) {
+        _requireOwned(id);
+        if (id == MAYOR_ID) return "akro";
+        Building memory b = _buildings[id];
+        uint256 level = address(vault) == address(0) ? 1 : vault.levelOf(id);
+        return string.concat(_colonyKey(b.district), "-", _styleKey(b.style), level <= 2 ? "-s" : "-l");
+    }
+
+    function _json(uint256 id) internal view returns (string memory) {
         Building memory b = _buildings[id];
         bool archon = id == MAYOR_ID;
         uint256 level = archon || address(vault) == address(0) ? 1 : vault.levelOf(id);
+        string memory onchain = string.concat("data:image/svg+xml;base64,", Base64.encode(bytes(_svg(id, b, level, archon))));
+        bool painted = bytes(artBase).length != 0;
+        return string.concat(
+            '{"name":"',
+            archon ? "The Archon's Hall" : string.concat("ELYSION Home #", id.toString()),
+            '","description":"A home in ELYSION, the colonies of the ring above Elysium, launched on Montra. It earns its colony\'s token and grows with every level.","image":"',
+            painted ? string.concat(artBase, artKey(id), ".png") : onchain,
+            '","image_onchain":"',
+            onchain,
+            bytes(viewerBase).length != 0 ? _animation(id, level, b) : "",
+            '","attributes":',
+            _attrs(b, level, archon),
+            "}"
+        );
+    }
 
-        string memory attrs = string.concat(
+    function _animation(uint256 id, uint256 level, Building memory b) internal view returns (string memory) {
+        return string.concat(
+            '","animation_url":"',
+            viewerBase,
+            "?id=",
+            id.toString(),
+            "&k=",
+            artKey(id),
+            "&l=",
+            level.toString(),
+            "&i=",
+            uint256(b.invites).toString(),
+            b.earlyBird ? "&e=1" : "&e=0"
+        );
+    }
+
+    function _attrs(Building memory b, uint256 level, bool archon) internal pure returns (string memory) {
+        return string.concat(
             '[{"trait_type":"Colony","value":"',
             archon ? "Akropolis" : _colonyName(b.district),
             '"},{"trait_type":"Style","value":"',
@@ -184,16 +246,20 @@ contract ElysionNFT is ERC721Enumerable, ReentrancyGuard {
             b.earlyBird ? "yes" : "no",
             '"}]'
         );
-        string memory json = string.concat(
-            '{"name":"',
-            archon ? "The Archon's Hall" : string.concat("ELYSION Home #", id.toString()),
-            '","description":"A home in ELYSION, the colonies of the ring above Elysium, launched on Montra. It earns its colony\'s token and grows a floor with every level.","image":"data:image/svg+xml;base64,',
-            Base64.encode(bytes(_svg(id, b, level, archon))),
-            '","attributes":',
-            attrs,
-            "}"
-        );
-        return string.concat("data:application/json;base64,", Base64.encode(bytes(json)));
+    }
+
+    function _colonyKey(uint8 d) internal pure returns (string memory) {
+        if (d == 0) return "helio";
+        if (d == 1) return "astro";
+        if (d == 2) return "nea";
+        if (d == 3) return "kalli";
+        return "thal";
+    }
+
+    function _styleKey(uint8 st) internal pure returns (string memory) {
+        if (st == 0) return "villa";
+        if (st == 1) return "tower";
+        return "temple";
     }
 
     // ─────────────────────────── Internals ───────────────────────────
@@ -222,15 +288,18 @@ contract ElysionNFT is ERC721Enumerable, ReentrancyGuard {
     function _backdrop(string memory accent) internal pure returns (string memory) {
         return string.concat(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs>',
-            '<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14252d"/><stop offset=".45" stop-color="#4f6f7f"/><stop offset=".8" stop-color="#9fb6bf"/><stop offset="1" stop-color="#d9d4c3"/></linearGradient>',
-            '<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8aa173"/><stop offset="1" stop-color="#4d6343"/></linearGradient>',
-            '<radialGradient id="u" cx=".2" cy=".52" r=".42"><stop offset="0" stop-color="#fff6e0"/><stop offset=".12" stop-color="#ffe9bd" stop-opacity=".8"/><stop offset="1" stop-color="#ffe9bd" stop-opacity="0"/></radialGradient>',
-            '<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d4c3" stop-opacity="0"/><stop offset="1" stop-color="#d9d4c3" stop-opacity=".75"/></linearGradient></defs>',
+            '<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1726"/><stop offset=".45" stop-color="#3f6f93"/><stop offset=".8" stop-color="#a8c7d8"/><stop offset="1" stop-color="#e4ebec"/></linearGradient>',
+            '<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86a66c"/><stop offset="1" stop-color="#3f5a3c"/></linearGradient>',
+            '<radialGradient id="u" cx=".78" cy=".16" r=".34"><stop offset="0" stop-color="#ffffff"/><stop offset=".1" stop-color="#eaf6ff" stop-opacity=".9"/><stop offset="1" stop-color="#eaf6ff" stop-opacity="0"/></radialGradient>',
+            '<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4ebec" stop-opacity="0"/><stop offset="1" stop-color="#e4ebec" stop-opacity=".75"/></linearGradient></defs>',
             '<rect width="400" height="400" fill="url(#s)"/><rect width="400" height="400" fill="url(#u)"/>',
+            // the ring's silver structure arching overhead
+            '<path d="M-20 76Q200 -8 420 76" fill="none" stroke="#dfe8ee" stroke-opacity=".55" stroke-width="7"/><path d="M-20 86Q200 2 420 86" fill="none" stroke="#9fb3c2" stroke-opacity=".45" stroke-width="2"/>',
             // the ring rising up the right of the sky, with towns and a haze line
             '<path d="M0 292C150 286 280 250 352 150C380 110 396 60 400 20V400H0Z" fill="url(#g)"/>',
             '<path d="M0 292C150 286 280 250 352 150C380 110 396 60 400 20" fill="none" stroke="#e8efe2" stroke-opacity=".55"/>',
             '<g fill="#f1efe6" fill-opacity=".85"><rect x="300" y="196" width="7" height="5"/><rect x="309" y="192" width="5" height="7"/><rect x="331" y="166" width="6" height="4"/><rect x="339" y="160" width="4" height="7"/><rect x="361" y="116" width="5" height="4"/><rect x="383" y="64" width="4" height="3"/><rect x="216" y="262" width="8" height="5"/><rect x="226" y="259" width="5" height="8"/></g>',
+            '<g fill="#f4f6f8"><path d="M318 200l3-48 3 48z"/><path d="M352 152l2-40 2 40z"/><path d="M374 110l2-34 2 34z"/><path d="M230 262l3-46 3 46z"/></g>',
             '<rect y="230" width="400" height="80" fill="url(#h)"/>',
             '<g fill="none" stroke="#f4f2ea" stroke-opacity=".7" stroke-width="1.2"><path d="M200 128l5 3 5-3M218 120l4 2 4-2M232 132l4 2 4-2"/></g>',
             _terrace(accent)
@@ -257,27 +326,11 @@ contract ElysionNFT is ERC721Enumerable, ReentrancyGuard {
             y -= fh;
         }
         if (style == 0) {
-            out = string.concat(out, _box(200, y, w + 8, 4, TOP, LIT, SHADE), _box(200, y - 4, w / 2, 9, TOP, accent, SHADE), _box(200, y - 13, w / 2 + 6, 3, TOP, LIT, SHADE));
+            out = string.concat(out, _box(200, y, w + 8, 4, TOP, LIT, SHADE), _box(200, y - 4, w / 2, 9, TOP, accent, SHADE), _arch(y));
         } else if (style == 1) {
-            out = string.concat(
-                out,
-                _box(200, y, w + 6, 4, TOP, LIT, SHADE),
-                '<ellipse cx="200" cy="',
-                (y - 4).toString(),
-                '" rx="26" ry="10" fill="',
-                SHADE,
-                '"/><path d="M174 ',
-                (y - 4).toString(),
-                'a26 24 0 0 1 52 0a26 10 0 0 1-52 0z" fill="',
-                accent,
-                '"/><path d="M182 ',
-                (y - 12).toString(),
-                'a20 18 0 0 1 14-12" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/><path d="M200 ',
-                (y - 28).toString(),
-                'v-18" stroke="#c5b28a" stroke-width="2"/>'
-            );
+            out = string.concat(out, _box(200, y, w + 6, 4, TOP, LIT, SHADE), _spire(y - 4, accent));
         } else {
-            out = string.concat(out, _box(200, y, w + 4, 6, TOP, LIT, SHADE), _pediment(200, y - 6, w + 4, accent));
+            out = string.concat(out, _box(200, y, w + 4, 6, TOP, LIT, SHADE), _dome(y - 6, accent));
         }
         out = string.concat(out, _lanterns(invites));
     }
@@ -326,14 +379,33 @@ contract ElysionNFT is ERC721Enumerable, ReentrancyGuard {
         }
     }
 
-    /// Gable over the lit face, the roof slope running back over the shaded face.
-    function _pediment(uint256 cx, uint256 y, uint256 w, string memory accent) internal pure returns (string memory) {
-        uint256 ax = cx - w / 2;
-        uint256 ay = y - w / 4 - 11;
+
+    /// A sweeping white arch over a villa.
+    function _arch(uint256 y) internal pure returns (string memory) {
         return string.concat(
-            _quad(_pt(cx, y + w / 2), _pt(ax, ay), _pt(ax + w, ay - w / 2), _pt(cx + w, y), accent),
-            _quad(_pt(cx - w, y), _pt(cx, y + w / 2), _pt(ax, ay), _pt(ax, ay), "#f4f2ea"),
-            _quad(_pt(cx - w + 12, y + 1), _pt(cx - 10, y + w / 2 - 4), _pt(ax, ay + 10), _pt(ax, ay + 10), "#c5b28a")
+            '<path d="M138 ', (y + 34).toString(), "Q200 ", (y - 70).toString(), " 262 ", (y + 34).toString(),
+            '" fill="none" stroke="#c9d0d6" stroke-width="7"/><path d="M138 ', (y + 32).toString(), "Q200 ", (y - 72).toString(), " 262 ", (y + 32).toString(),
+            '" fill="none" stroke="#f6f8fa" stroke-width="4"/>'
+        );
+    }
+
+    /// A tall needle spire with a glowing band in the colony accent.
+    function _spire(uint256 y, string memory accent) internal pure returns (string memory) {
+        return string.concat(
+            '<path d="M193 ', y.toString(), "L200 ", (y - 104).toString(), "L200 ", y.toString(), 'Z" fill="#f6f8fa"/><path d="M200 ', y.toString(),
+            "L200 ", (y - 104).toString(), "L207 ", y.toString(), 'Z" fill="#c4ccd3"/><path d="M196 ', (y - 34).toString(), "h8l-1 6h-6z",
+            '" fill="', accent, '"/>'
+        );
+    }
+
+    /// A glass lattice dome with silver ribs and a slim spire.
+    function _dome(uint256 y, string memory accent) internal pure returns (string memory) {
+        string memory ys = y.toString();
+        return string.concat(
+            '<ellipse cx="200" cy="', ys, '" rx="30" ry="7" fill="none" stroke="', accent, '" stroke-width="3"/><path d="M170 ', ys,
+            'a30 30 0 0 1 60 0z" fill="#bcdde8" fill-opacity=".9" stroke="#eef3f6"/><path d="M185 ', ys, "a15 28 0 0 1 30 0M172 ", (y - 10).toString(),
+            "h56M178 ", (y - 20).toString(), 'h44" fill="none" stroke="#f4f8fa" stroke-width="1.2"/><path d="M200 ', (y - 30).toString(),
+            'v-18" stroke="#e2e8ec" stroke-width="2"/>'
         );
     }
 
