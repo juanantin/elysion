@@ -23,7 +23,7 @@ const chain = defineChain({
   id: 99901,
   name: "Elysium",
   nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
-  rpcUrls: { default: { http: [process.env.ELYSIUM_RPC || "https://rpc.volta.family"] } },
+  rpcUrls: { default: { http: [process.env.ELYSIUM_RPC || "https://rpc.elysium.kinetiq.xyz"] } },
 });
 
 const vaultAbi = parseAbi([
@@ -41,7 +41,7 @@ const vaultAbi = parseAbi([
   "function requestBuy() returns (bool)",
   "function payOps()",
 ]);
-const oracleAbi = parseAbi(["function poke() returns (uint256)", "function incomeUsd() view returns (uint256)"]);
+const oracleAbi = parseAbi(["function poke()", "function incomeUsd() view returns (uint256)"]);
 
 /** Pay the ops share once it is worth at least this much (USD). */
 const OPS_MIN_USD = Number(process.env.OPS_MIN_USD || 25);

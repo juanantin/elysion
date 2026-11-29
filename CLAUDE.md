@@ -114,8 +114,11 @@ proportions, neon, purple gradients, cyberpunk, bulky dashboard cards.
 - App icon: temple front in the orbit ring on deep blue (`web/scripts/build-icon.mjs`).
 
 ## Elysium / Montra facts (verify before launch)
-Same as CAPITALE's brief: chain 99901, RPCs https://rpc.volta.family and
-https://rpc.elysium.kinetiq.xyz; Montra registry 0xF1E2FA75422F889e565F3142bdbf60B28dce2aa7,
+Chain 99901. RPCs: https://rpc.elysium.kinetiq.xyz (Kinetiq/Conduit, CORS, rate-limited; the site's
+primary and the keeper's) and https://rpc.montramarkets.xyz (reads; it SENDS only Montra's own
+transactions and refuses new contracts, so deploys go through Kinetiq's). rpc.volta.family closed
+(Nov 2026). Direct sequencer access is limited; the fallback for sends is Elysium's inbox on
+HyperEVM (0xce59f8B65ad41C9DAE4c07A0571a39824bD92cff, `sendL2Message(0x04 ++ signedTx)`); Montra registry 0xF1E2FA75422F889e565F3142bdbf60B28dce2aa7,
 launch hook 0x6b1216a40b65c83e9c9e18a562c446697b8cf8ec, PoolManager
 0xe2e105d3f7209a9da11f83ccf3e7398a753823f1, KNTQ 0xe45a355d…acf0 (full address in Montra's config
 API https://api.montramarkets.xyz/api/config). Fees claimed with `LaunchHook.claim(poolId, to)`;
@@ -124,15 +127,31 @@ recipient set at launch or via `updateRecipient`. Holder rewards via the token's
 
 ## Build order (status)
 1. Contracts + tests — done (103 tests incl. fuzz, invariants and the NFT art).
-2. Price oracle for Montra pools (keeper `poke()`, clamped steps; MONTRA/BLOB via KNTQ): TODO.
-3. Swap adapter through Montra / the v4 PoolManager: TODO (VICE's TickPrice + adapter reusable).
+2. Price oracle — done: `src/montra/MontraOracle.sol`. Montra has no price history, so `poke()`
+   (anyone; keeper every run, ≥1 min apart) records each pool's tick, clamped to 150 ticks/min
+   since the last record and 3,000 per step; 30-minute averages from those records (a record
+   weighs only until the next, so a same-tx push weighs nothing). Pools (`PoolLegs`): Montra
+   tokens from `token.poolId()` + `hook.poolKey`; plain v4 pools HYPE/KNTQ (0.3%, tick 60) and
+   HYPE/USDC (0.3%, tick 60; USDC 0xb47c…0B65 = $1 gives HYPE/USD). `tokenUsd` includes the
+   route's fees (hook part + LP fee from slot0) so the 4% band measures slippage only.
+3. Swap adapter — done: `src/montra/MontraSwapAdapter.sol` (VICE's direct PoolManager swaps):
+   HYPE → LiquidV/EACCAT/CHAMELEON one hop; HYPE → KNTQ → MONTRA/BLOB.
+   Fork tests `test/fork/MontraFork.t.sol` (launch a token on Montra in the fork, prices, buys
+   within 0.1% of reference, clamping, a whole city): `ELYSIUM_RPC=https://rpc.elysium.kinetiq.xyz
+   forge test --match-path 'test/fork/*' --rpc-url $ELYSIUM_RPC --fork-retries 10 --fork-retry-backoff 3000`.
 4. Keeper — ported (`keeper/keeper.mjs`, env `ELYSION_VAULT`; dry-run checked on a local ring).
 5. Frontend — done: the 3D ring, HUD, preview with sample data, hidden test lab (triple-tap
    the "Sample data" chip), live mode (`LIVE` / `PRELAUNCH` in `web/lib/config.ts`).
    Rehearsed on a local anvil fork of the flow (27 Nov 2026): deploy, fees, five-token buys,
    per-colony rewards, low-gas refusal, live site reading the chain, cards, Treasury buttons,
    share link, keeper.
-6. Launch wizard, deploy script, fork tests, rehearsal launch — after 2-3; only with Juan's go.
+6. Launch page `/launch` (`web/lib/launch.ts`, `web/components/Launch.tsx`, addresses in
+   `web/lib/montra.ts`) — done and rehearsed on an anvil fork 29 Nov 2026 (launch token, 12
+   steps, handover via `updateRecipient`, a home founded through the site, keeper collect + buy).
+   Juan launches the token on montramarkets.xyz with creator route "Your wallet", then /launch
+   deploys the city and hands the stream to the vault (unclaimed fees move with it). Timelock
+   delay is an input (48h real, 1h test; the snippet says REHEARSAL under 48h).
+   Next: Juan's test launch, following `TEST-LAUNCH.md`; then the real launch, only with his go.
 
 ## Open questions
 - Pair $ELYSION with HYPE (as built; tested) or KNTQ (Juan leaned to KNTQ): with KNTQ the vault's

@@ -1,7 +1,7 @@
 # Runs the Elysion keeper (ported from VICE, where it ran the launched city). GitHub's own
 # schedule can be slow (VICE saw hours between runs), so an outside timer can start it every
 # 10 minutes: e.g. cron-job.org POSTs to
-#   https://api.github.com/repos/juanantin/elysion-volta/actions/workflows/keeper.yml/dispatches
+#   https://api.github.com/repos/juanantin/elysion/actions/workflows/keeper.yml/dispatches
 # with body {"ref":"main"} and a fine-grained token (this repo only, Actions: read and write).
 # The schedule below stays as a backup; the concurrency group keeps runs from overlapping.
 # Setup (once, in the repo's Settings → Secrets and variables → Actions):

@@ -12,10 +12,10 @@ export const elysium = defineChain({
   blockExplorers: { default: { name: "Elysium explorer", url: "https://elysium.kinetiq.xyz" } },
 });
 
-// Volta's public Elysium RPC answers browsers (CORS) and batches (it served VICE well); Kinetiq's is
-// the backup. Both reach the same chain.
-export const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL || "https://rpc.volta.family";
-const BACKUP_RPC = "https://rpc.elysium.kinetiq.xyz";
+// Kinetiq's public Elysium RPC answers browsers (CORS) but limits requests per visitor; Montra's
+// RPC is the backup for reads (generous limits). Volta's (rpc.volta.family) closed in Nov 2026.
+export const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL || "https://rpc.elysium.kinetiq.xyz";
+const BACKUP_RPC = "https://rpc.montramarkets.xyz";
 export const CHAIN = elysium;
 export const EXPLORER = "https://elysium.kinetiq.xyz";
 
